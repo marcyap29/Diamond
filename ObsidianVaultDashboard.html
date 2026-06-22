@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbital AI — Vault Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f6f5f1;
+  --surface: #ffffff;
+  --border: #e2ddd6;
+  --text: #1a1814;
+  --muted: #6b6560;
+  --faint: #a09890;
+  --accent: #5b3fa8;
+  --accent-light: #ede9f8;
+  --accent-mid: #8b68d4;
+  --green: #2d6a4f; --green-bg: #d8f3dc;
+  --amber: #b45309; --amber-bg: #fef3c7;
+  --blue: #1565c0; --blue-bg: #dce8fd;
+  --gray: #6b6560; --gray-bg: #f0ede8;
+  --red: #991b1b; --red-bg: #fee2e2;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+
+/* TOP */
+.topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 14px; position: sticky; top: 0; z-index: 50; }
+.brand { font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.brand span { color: var(--faint); font-weight: 400; }
+.search-box { flex: 1; max-width: 320px; position: relative; }
+.search-box input { width: 100%; padding: 7px 12px 7px 30px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); font-size: 13px; color: var(--text); outline: none; }
+.search-box input:focus { border-color: var(--accent-mid); }
+.search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: var(--faint); font-size: 12px; pointer-events: none; }
+.stats-pills { display: flex; gap: 6px; margin-left: auto; }
+.stat-pill { background: var(--bg); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.stat-pill strong { color: var(--text); }
+.refresh-btn { font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg); color: var(--muted); cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
+.refresh-btn:hover { border-color: var(--accent-mid); color: var(--accent); background: var(--accent-light); }
+.refresh-btn.spinning { color: var(--accent); border-color: var(--accent-mid); }
+
+/* LAYOUT */
+.layout { display: flex; min-height: calc(100vh - 49px); }
+
+/* SIDEBAR */
+.sidebar { width: 190px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); padding: 14px 0; position: sticky; top: 49px; height: calc(100vh - 49px); overflow-y: auto; }
+.sidebar-group { margin-bottom: 6px; }
+.sidebar-group-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--faint); padding: 8px 14px 3px; }
+.nav-item { display: flex; align-items: center; justify-content: space-between; padding: 6px 14px; cursor: pointer; font-size: 13px; color: var(--muted); transition: background 0.1s, color 0.1s; border-left: 2px solid transparent; gap: 6px; }
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--accent-light); color: var(--accent); border-left-color: var(--accent); font-weight: 600; }
+.nav-count { font-size: 10px; padding: 1px 5px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); color: var(--faint); min-width: 20px; text-align: center; }
+.nav-item.active .nav-count { background: var(--accent-light); border-color: var(--accent-mid); color: var(--accent); }
+
+/* MAIN */
+.main { flex: 1; padding: 20px; min-width: 0; }
+.main-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.main-title { font-size: 16px; font-weight: 700; }
+.doc-count { font-size: 12px; color: var(--faint); }
+.filter-row { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
+.chip { font-size: 11px; padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); cursor: pointer; color: var(--muted); background: var(--surface); transition: all 0.1s; font-weight: 500; }
+.chip:hover { border-color: var(--accent-mid); color: var(--accent); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+/* CARDS GRID */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+
+/* CARD */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 15px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; display: flex; flex-direction: column; gap: 8px; }
+.card:hover { border-color: var(--accent-mid); box-shadow: 0 2px 10px rgba(91,63,168,0.09); }
+.card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.card-title { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.35; flex: 1; }
+.vbadge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 5px; background: var(--accent-light); color: var(--accent); white-space: nowrap; flex-shrink: 0; letter-spacing: 0.3px; }
+.card-series { font-size: 11px; color: var(--faint); font-style: italic; }
+.card-abstract { font-size: 12px; color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: 1; }
+.card-footer { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid var(--border); }
+.tag { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 4px; letter-spacing: 0.2px; }
+.tag-papers { background: var(--green-bg); color: var(--green); }
+.tag-writing { background: var(--blue-bg); color: var(--blue); }
+.tag-business { background: var(--amber-bg); color: var(--amber); }
+.tag-whitepaper { background: var(--accent-light); color: var(--accent); }
+.status-dot { font-size: 10px; font-weight: 600; display: flex; align-items: center; gap: 3px; margin-left: auto; }
+.status-dot::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--faint); }
+.status-dot.live::before { background: var(--green); }
+.status-dot.live { color: var(--green); }
+.status-dot.active::before { background: var(--accent); }
+.status-dot.active { color: var(--accent); }
+.status-dot.draft::before { background: var(--amber); }
+.status-dot.draft { color: var(--amber); }
+.meta-text { font-size: 10px; color: var(--faint); }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--faint); grid-column: 1 / -1; }
+
+/* MODAL */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.25); z-index: 200; backdrop-filter: blur(2px); justify-content: flex-end; }
+.overlay.open { display: flex; }
+.panel { width: 560px; max-width: 100%; background: var(--surface); display: flex; flex-direction: column; box-shadow: -6px 0 30px rgba(0,0,0,0.1); overflow: hidden; height: 100vh; }
+.panel-top { padding: 16px 18px; border-bottom: 1px solid var(--border); flex-shrink: 0; display: flex; align-items: flex-start; gap: 12px; }
+.panel-top-text { flex: 1; min-width: 0; }
+.panel-doc-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.panel-meta { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; align-items: center; }
+.close-btn { background: none; border: none; cursor: pointer; color: var(--faint); font-size: 18px; padding: 2px; border-radius: 4px; flex-shrink: 0; }
+.close-btn:hover { background: var(--bg); color: var(--text); }
+.panel-scroll { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 18px; }
+.section-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--faint); margin-bottom: 8px; }
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.info-cell { background: var(--bg); border-radius: 7px; padding: 10px 12px; }
+.info-cell-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--faint); margin-bottom: 2px; }
+.info-cell-value { font-size: 13px; font-weight: 600; }
+.abstract-text { font-size: 13px; line-height: 1.65; color: var(--muted); }
+.kw-list { display: flex; flex-wrap: wrap; gap: 5px; }
+.kw { font-size: 11px; padding: 3px 9px; border-radius: 20px; background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+.file-path { font-size: 11px; font-family: monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px 10px; word-break: break-all; color: var(--muted); }
+.edit-area textarea { width: 100%; min-height: 160px; padding: 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; line-height: 1.6; color: var(--text); background: var(--bg); resize: vertical; font-family: inherit; outline: none; }
+.edit-area textarea:focus { border-color: var(--accent-mid); }
+.rewrite-modes { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.mode-btn { font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; color: var(--muted); transition: all 0.1s; }
+.mode-btn:hover, .mode-btn.sel { border-color: var(--accent); background: var(--accent-light); color: var(--accent); }
+.btn { font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 7px; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+.btn:hover { opacity: 0.85; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-ghost { background: var(--bg); border: 1px solid var(--border); color: var(--muted); }
+.btn-ghost:hover { opacity: 1; border-color: var(--accent-mid); color: var(--accent); }
+.btn-sm { font-size: 11px; padding: 5px 10px; }
+.spinner-row { display: none; align-items: center; gap: 7px; font-size: 12px; color: var(--accent); margin-top: 8px; }
+.spinner-row.show { display: flex; }
+.spin { width: 13px; height: 13px; border: 2px solid var(--accent-light); border-top-color: var(--accent); border-radius: 50%; animation: rot 0.7s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.ai-box { display: none; background: var(--accent-light); border: 1px solid #c0aaf0; border-radius: 8px; padding: 12px; margin-top: 10px; }
+.ai-box.show, .ai-box.always-visible { display: block; }
+.ai-box-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: var(--accent); margin-bottom: 7px; }
+.ai-box-text { font-size: 13px; line-height: 1.65; white-space: pre-wrap; }
+.ai-result-box { width: 100%; min-height: 140px; padding: 10px; border: 1px solid #c0aaf0; border-radius: 7px; background: rgba(255,255,255,0.6); font-size: 13px; line-height: 1.65; color: var(--text); resize: vertical; font-family: inherit; outline: none; }
+.ai-result-box:focus { border-color: var(--accent); background: #fff; }
+.ai-result-box::placeholder { color: var(--faint); font-style: italic; }
+.panel-footer { padding: 12px 18px; border-top: 1px solid var(--border); display: flex; gap: 8px; flex-shrink: 0; background: var(--bg); flex-wrap: wrap; }
+.btn-obsidian { background: #7c3aed; color: #fff; text-decoration: none; font-size: 12px; font-weight: 600; padding: 7px 14px; border-radius: 7px; display: inline-flex; align-items: center; gap: 5px; transition: opacity 0.15s; }
+.btn-obsidian:hover { opacity: 0.85; }
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--faint); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">Orbital AI <span>/ Vault</span></div>
+  <div class="search-box">
+    <span class="search-icon">🔍</span>
+    <input type="text" id="searchInput" placeholder="Search docs, abstracts, keywords…" oninput="doSearch(this.value)">
+  </div>
+  <div class="stats-pills" id="statsPills"></div>
+  <button class="refresh-btn" onclick="doRefresh()" title="Re-render dashboard">↻ Refresh</button>
+</div>
+
+<div class="layout">
+  <div class="sidebar" id="sidebar"></div>
+  <div class="main">
+    <div class="main-header">
+      <div class="main-title" id="mainTitle">All Documents</div>
+      <div class="doc-count" id="docCount"></div>
+      <div class="filter-row">
+        <span class="chip active" data-filter="all" onclick="setFilter('all',this)">All</span>
+        <span class="chip" data-filter="active" onclick="setFilter('active',this)">Active</span>
+        <span class="chip" data-filter="live" onclick="setFilter('live',this)">Published</span>
+        <span class="chip" data-filter="draft" onclick="setFilter('draft',this)">Draft</span>
+      </div>
+    </div>
+    <div class="cards-grid" id="grid"></div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div class="overlay" id="overlay" onclick="maybeClose(event)">
+  <div class="panel">
+    <div class="panel-top">
+      <div class="panel-top-text">
+        <div class="panel-doc-title" id="pTitle"></div>
+        <div class="panel-meta" id="pMeta"></div>
+      </div>
+      <button class="close-btn" onclick="closePanel()">✕</button>
+    </div>
+    <div class="panel-scroll" id="pBody"></div>
+    <div class="panel-footer" id="pFooter"></div>
+  </div>
+</div>
+
+<script>
+const DOCS = [
+  // RDF SERIES
+  { id:'rdf1', cat:'papers', sec:'rdf', title:'The Radial Disruption Field', sub:'A Predictive Framework for Industrial Blast Radius Mapping', ver:'v2.7', date:'June 2026', series:'Paper 1 of 4 — RDF Series', words:11775, status:'active',
+    abstract:'Most executives recognize a technology disruption after it has already hit their industry. By then, the displacement timeline is running and the window to respond is shrinking. This paper presents a framework for predicting which industries will be displaced by a new technology, how severely, and when. The RDF uses sub-technology substrate overlap to calculate blast radius, field strength, and displacement timelines. Validated against eleven disruptions spanning 1838 to 2022 — mean absolute error of 0.92 years.',
+    keywords:['disruption prediction','blast radius','displacement timeline','substrate overlap','field strength'],
+    path:'Radial Disruption Field/1. Papers/RDF Papers/RDF.md' },
+
+  { id:'rdf2', cat:'papers', sec:'rdf', title:'Pivot Adjacency Theory and the Resilience Quotient', sub:'A Survival Map', ver:'v2.14', date:'June 2026', series:'Paper 2 of 4 — RDF Series', words:14011, status:'active',
+    abstract:'A quantitative framework for predicting which post-disruption pivot strategies will succeed before outcomes are observable. Derives a composite pivot quality score from substrate overlap, substrate distance, and timing-adjusted reach factor. Validated against 31 companies across 14 disruption contexts (1952–2025). Complete rank separation between surviving and non-surviving firms: gap of 0.080 between highest-scoring failure (RQ 0.090) and lowest-scoring survivor (RQ 0.169). Companion validation at n=59 confirmed clean separation; Firth logistic regression β(RQ) = 46.07, p = 0.006.',
+    keywords:['pivot strategy','Resilience Quotient','substrate overlap','displacement timing','institutional exclusion zones'],
+    path:'Radial Disruption Field/1. Papers/RDF Papers/PAT v2.14.md' },
+
+  { id:'rdf3', cat:'papers', sec:'rdf', title:"A Worker's Survival Map", sub:'Applying PAT to Individual Career Displacement', ver:'v1.4', date:'June 2026', series:'Paper 3 of 4 — RDF Series', words:null, status:'active',
+    abstract:"Extends Pivot Adjacency Theory from firm-level to individual career displacement. Applies PAT scoring to workers facing AI-driven disruption — scoring pivot destinations by substrate overlap, disruptor adjacency, and remaining time window. Produces the same rank separation between survivable and non-survivable career moves that PAT produces at the firm level.",
+    keywords:['career displacement','PAT','worker survival','AI disruption','pivot quality'],
+    path:"Radial Disruption Field/1. Papers/RDF Papers/A Worker's Survival Map v1.4.md" },
+
+  { id:'rdf4', cat:'papers', sec:'rdf', title:'The Blastwave Methodology', sub:'A wave-identification procedure for RDF disruptions', ver:'v1.0', date:'May 2026', series:'Paper 4 of 4 — RDF Series', words:null, status:'draft',
+    abstract:'Formalizes the wave structure as a structural feature of all RDF disruptions. The single-center model gives one displacement year per industry — but many disruptions release effects in discrete waves triggered by distinct capability thresholds. Provides a procedure for identifying wave count, pairing capability-based and outcome-based criteria. Cases: the internet (three waves, both criteria agree) and AI coding tools (three capability waves, five role-level outcomes).',
+    keywords:['wave structure','disruption waves','capability threshold','blast radius','AI coding'],
+    path:'Radial Disruption Field/1. Papers/RDF Papers/The Blastwave Methodology v1.0.md' },
+
+  { id:'rdf5', cat:'papers', sec:'rdf', title:'RDF and PAT Scoring Rubric', sub:'Validation and scoring methodology', ver:'v2.2', date:'2026', series:'Companion — RDF Series', words:null, status:'active',
+    abstract:'Formal scoring rubric for applying RDF field strength calculations and PAT pivot quality scores across case studies. Documents methodology for computing substrate overlap, field strength, displacement lag, and Resilience Quotient across new cases.',
+    keywords:['scoring rubric','methodology','substrate overlap','RDF','PAT'],
+    path:'Radial Disruption Field/1. Papers/RDF Papers/RDF and PAT Scoring Rubric v2.2.md' },
+
+  // CURRENCY OF POWER
+  { id:'cop0', cat:'papers', sec:'cop', title:'The Currency of Power', sub:'Overview of the Orbital AI Monetary Research Series', ver:'v1', date:'May 2026', series:'Overview — Currency of Power', words:null, status:'active',
+    abstract:'Accessible entry point to the two-paper monetary research series. The core question: which country holds the world in its grip — and is there a way to see, in real time, when that grip is slipping? Every dominant power hardened its currency during its rise. Every declining power debased. The series asks whether the monetary signal preceding political transition can be read prospectively.',
+    keywords:['monetary credibility','reserve currency','geopolitical transition','leading indicator'],
+    path:'The Currency of Power/The Currency of Power - An Overview of the Orbital AI Monetary Research Series.md' },
+
+  { id:'cop1', cat:'papers', sec:'cop', title:'Monetary Credibility and the Duration of Reserve Currency Dominance', sub:'Numismatic Evidence from Babylon to Bretton Woods', ver:'v2.6', date:'May 2026', series:'Paper 1 of 2 — Currency of Power', words:9537, status:'active',
+    abstract:'Introduces the Monetary Credibility Index (MCI) constructed from coin purity data (pre-modern) and reserve share, trade invoicing, and capital account openness (modern). Formalizes the causal mechanism: monetary credibility converts trade strength into durable network effects. France under Louis XIV demonstrates the failure mode — military power without monetary credibility produces no lasting monetary order. Five trajectory patterns generate testable predictions for the US-China transition.',
+    keywords:['Monetary Credibility Index','reserve currency','coin purity','network effects','US-China transition'],
+    path:'The Currency of Power/3. Monetary Credibility/Monetary Credibility/Monetary Credibility and the Duration of Reserve Currency Dominance.md' },
+
+  { id:'cop2', cat:'papers', sec:'cop', title:'Numismatic Security in Times of Upheaval and Political Disruption', sub:'Paper 2 of 2 — Orbital AI Monetary Research Series', ver:'v2.2', date:'May 2026', series:'Paper 2 of 2 — Currency of Power', words:12260, status:'active',
+    abstract:'Proposes the geographic boundary of voluntary currency use as an independent real-time observable for monetary credibility. Merchant adoption is voluntary and economically motivated — where merchant preference forms, currencies travel beyond political reach. That boundary is a spatial record of monetary credibility without mediation by official statistics or political commentary. Develops and tests two structural findings across 15–16 cases spanning 2,500 years.',
+    keywords:['numismatic security','coin hoards','geographic currency reach','Stage 2 formation','SWIFT payments'],
+    path:'The Currency of Power/4. Numismatic Security/Numismatic Security in Times of Upheaval and Political Disruption v2.2.md' },
+
+  { id:'cop3', cat:'papers', sec:'cop', title:'The Sisyphean Model of Disruption', sub:'Formal architecture and fragmentation integral', ver:'v1', date:'2026', series:'Working Model — Currency of Power', words:null, status:'draft',
+    abstract:'Formal architecture of the Sisyphean model, validated against the Dutch-British monetary transition, Glubb empire data, and the Spanish Empire case. Introduces the Fragmentation Integral Model as a measure of monetary order decay.',
+    keywords:['Sisyphean model','fragmentation integral','monetary transition','empire decay'],
+    path:'The Currency of Power/3. Monetary Credibility/Overview/The Sisyphean Model of Disruption.md' },
+
+  // SHOT ACROSS THE BOW
+  { id:'satb1', cat:'papers', sec:'satb', title:'A Shot Across the Bow — Meta', sub:'RDF + PAT applied to Meta', ver:'v3.6', date:'2026', series:'Shot Across the Bow #1', words:null, status:'live',
+    abstract:'Applies RDF and PAT to Meta — scoring which business lines sit inside the AI blast radius, how severely, and when. Full piece published on Mechanical Musings. LinkedIn + Substack Note live.',
+    keywords:['Meta','RDF','PAT','AI disruption','social media'],
+    path:'Radial Disruption Field/Series/1. Facebook/Papers/Meta v3.6.md' },
+
+  { id:'satb2b', cat:'papers', sec:'satb', title:'A Shot Across the Bow — GoPro (Business)', sub:'GoPro displacement analysis', ver:'v2.0', date:'2026', series:'Shot Across the Bow #2', words:null, status:'draft',
+    abstract:'RDF and PAT applied to GoPro — business version. Scores GoPro substrate overlap with smartphone camera technology and maps viable pivot destinations by disruptor adjacency and timing.',
+    keywords:['GoPro','RDF','PAT','camera disruption','smartphone'],
+    path:'Radial Disruption Field/Series/2. GoPro/GoPro - Business A Shot Across the Bow v2.0.md' },
+
+  { id:'satb2a', cat:'papers', sec:'satb', title:'A Shot Across the Bow — GoPro (Academic)', sub:'GoPro displacement — academic version', ver:'v1.0', date:'2026', series:'Shot Across the Bow #2', words:null, status:'draft',
+    abstract:'Academic treatment of the GoPro case using formal RDF field calculations and PAT scoring.',
+    keywords:['GoPro','academic','RDF','PAT'],
+    path:'Radial Disruption Field/Series/2. GoPro/GoPro - Academic A Shot Across the Bow v1.0.md' },
+
+  { id:'satb3', cat:'papers', sec:'satb', title:'A Shot Across the Bow — Apple', sub:'Apple displacement analysis (Academic)', ver:'v1.0', date:'2026', series:'Shot Across the Bow #3', words:null, status:'draft',
+    abstract:'RDF + PAT applied to Apple. Maps which Apple product lines face AI-driven displacement, how severely, and on what timeline.',
+    keywords:['Apple','RDF','PAT','AI disruption'],
+    path:'Radial Disruption Field/Series/3. Apple/Apple — Academic - A Shot Across the Bow v1.0.md' },
+
+  { id:'satb4', cat:'papers', sec:'satb', title:'A Shot Across the Bow — Google', sub:'Google Search displacement analysis', ver:'v1.1', date:'2026', series:'Shot Across the Bow #4', words:null, status:'draft',
+    abstract:"RDF + PAT applied to Google Search — the framework's most-watched prospective prediction, with partial outcomes observable as of 2025–2026. 58% lower CTR for organic pages with AI Overview. 33% drop in Google referral traffic to publishers across 2025.",
+    keywords:['Google','Search','AI Overview','SEO displacement','RDF'],
+    path:'Radial Disruption Field/Series/4. Google/Google - A Shot Across the Bow v1.1.md' },
+
+  { id:'satb5', cat:'papers', sec:'satb', title:'A Shot Across the Bow — DuckDuckGo', sub:'DuckDuckGo displacement and positioning', ver:'v2.3', date:'2026', series:'Shot Across the Bow #5', words:null, status:'active',
+    abstract:'Applies RDF and PAT to DuckDuckGo, analyzing its position relative to AI search displacement and substrate overlap with privacy-focused alternatives.',
+    keywords:['DuckDuckGo','privacy search','RDF','PAT'],
+    path:'Radial Disruption Field/Series/5. DuckDuckGo/DuckDuckGo v2.3.md' },
+
+  { id:'satb7', cat:'papers', sec:'satb', title:'A Shot Across the Bow — McKinsey', sub:'Consulting displacement analysis', ver:'v4', date:'2026', series:'Shot Across the Bow #7', words:null, status:'active',
+    abstract:'RDF + PAT applied to McKinsey and management consulting. Maps AI displacement risk by consulting service line and identifies high/low adjacency pivot destinations.',
+    keywords:['McKinsey','consulting','AI displacement','RDF','PAT'],
+    path:'Radial Disruption Field/Series/7. McKinsey/McKinsey - A Shot Across the Bow v4.md' },
+
+  { id:'satb8', cat:'papers', sec:'satb', title:'Orbital AI Strategic Analysis', sub:'PAT/RDF self-applied to Orbital AI', ver:'v1.2', date:'2026', series:'Shot Across the Bow #8', words:null, status:'active',
+    abstract:"Applies RDF and PAT to Orbital AI's own strategic position — scoring substrate overlap with adjacent AI incumbents and identifying highest-quality pivot destinations for each product line.",
+    keywords:['Orbital AI','strategic analysis','RDF','PAT','self-analysis'],
+    path:'Business/Business plans/Orbital AI/Orbital AI PAT RDF Strategic Analysis v1.2.md' },
+
+  // WHITE PAPERS
+  { id:'wp1', cat:'whitepaper', sec:'whitepapers', title:'CHRONICLE Whitepaper', sub:'A Knowledge Architecture with Epistemic Status', ver:'v9', date:'June 2026', series:'White Paper — LUMARA/Orbital AI', words:null, status:'active',
+    abstract:'Supersedes v8. Synced against live repo 2026-06-18: PHAROS stance detection live, confidence scoring computed, local-first routing added. CHRONICLE makes knowledge confidence a structural property rather than a behavioral request. Every piece of knowledge knows where it came from, how much it has been corroborated, how it can be corrected, and therefore how much it should be trusted. The system does not have to remember to be careful — carefulness is built into the shape of the knowledge.',
+    keywords:['CHRONICLE','PHAROS','epistemic status','knowledge architecture','LUMARA','VEIL','K layer','stance detection'],
+    path:'White Papers/CHRONICLE Whitepaper v9.md' },
+
+  { id:'wp2', cat:'whitepaper', sec:'whitepapers', title:'CHRONICLE Implementation Plan for LUMARA', sub:'Roadmap and per-phase build detail', ver:'v7', date:'June 2026', series:'White Paper — LUMARA Build', words:null, status:'active',
+    abstract:'Synced 2026-06-18 against the live repo state doc. Major updates since v4/v5: V compression at startup done, profiles into prompts done, real stance-aware correction scoring live, floor as training-eligibility flag done. K is live. Chronicle-I live (batch inference, 7-step agentic loop, computed confidence). Chronicle-G dev-gated. Chronicle-V dev-gated, candidate-logging only. PHAROS Form 1 live with real stance detection. PHAROS Form 2 live (binary K-over-I). LlmRouter live (local Gemma 4 31B + Gemini fallback).',
+    keywords:['LUMARA','CHRONICLE','K','VEIL','implementation','Chronicle-V','PHAROS','LlmRouter','Gemma'],
+    path:'White Papers/LUMARA Implementation v7.md' },
+
+  { id:'wp3', cat:'whitepaper', sec:'whitepapers', title:'PHAROS Context-to-Weight Cascade', sub:'Build spec — proposed, not yet built', ver:'v2', date:'June 2026', series:'White Paper — PHAROS', words:null, status:'draft',
+    abstract:'PHAROS becomes the single trust gate running at four rising stakes: admitting context for one query, staging for synthesis, promoting to long-term records, and consolidating into model weights. The governing principle: looseness is calibrated to reversibility — filter loosely where a mistake is free (context), strictly where a mistake is costly (weights). Stage 1 is the first 80/20 context filter (build now). Stages 2–4 are specified but gated on prior stage validation. Framing from electronic warfare: a receiver does not pass every signal, it accepts a band.',
+    keywords:['PHAROS','trust gate','context filter','passband','VEIL','weights','epistemic status'],
+    path:'White Papers/Pharos v2.md' },
+
+  { id:'wp4', cat:'whitepaper', sec:'whitepapers', title:'CHRONICLE Architecture Specification', sub:'Comprehensive authoritative consolidation', ver:'v7', date:'June 2026', series:'White Paper — CHRONICLE Spec', words:null, status:'active',
+    abstract:'Canonical reference for CHRONICLE, superseding all prior scattered descriptions. Synced against live repo 2026-06-18. Defines the full four-layer architecture: K (what the user recorded — ground truth), I (what LUMARA inferred from K), G (where the ground is empty or thin), V (correction ledger, where the model was contradicted). Single sorting test: ask who must act for a record to resolve. Defines auditable knowledge boundaries — four questions any output must be able to answer about its own provenance.',
+    keywords:['CHRONICLE','architecture','K layer','Chronicle-I','Chronicle-G','Chronicle-V','PHAROS','KING mnemonic'],
+    path:'White Papers/CHRONICLE Architecture v7.md' },
+
+  // BUSINESS
+  { id:'biz1', cat:'business', sec:'business', title:'SwarmSpace Business Model', sub:'Full business model and monetisation specification', ver:'v6.0', date:'2026', series:'Business — SwarmSpace', words:null, status:'active',
+    abstract:'SwarmSpace full business model and monetisation specification. Sixth iteration — covers product positioning, pricing, revenue streams, and go-to-market for the SMB intelligence layer.',
+    keywords:['SwarmSpace','business model','monetisation','go-to-market','SMB'],
+    path:'Business/SwarmSpace/SwarmSpace — Business Model v6.0.md' },
+
+  { id:'biz2', cat:'business', sec:'business', title:'The Forge — Positioning Brief', sub:'Agent workflow positioning', ver:'v4.0', date:'2026', series:'Business — The Forge', words:null, status:'active',
+    abstract:"Fourth iteration of The Forge positioning brief. Documents how Orbital AI's agent workflow product is positioned in the market.",
+    keywords:['The Forge','positioning','agent workflow','Orbital AI'],
+    path:'Business/The_Forge/The Forge — Positioning Brief v4.0.md' },
+
+  { id:'biz3', cat:'business', sec:'business', title:'The Forge — Agent Workflow Template', sub:'Canonical agent workflow template', ver:'v5.0', date:'2026', series:'Business — The Forge', words:null, status:'active',
+    abstract:'Canonical agent workflow template for The Forge. Fifth iteration. Documents the agent orchestration pattern, handoff procedures, and task decomposition structure used across Forge deployments.',
+    keywords:['The Forge','agent workflow','template','orchestration','handoff'],
+    path:'Business/The_Forge/The Forge — Agent Workflow Template v5.0.md' },
+
+  { id:'biz4', cat:'business', sec:'business', title:'Orbital AI — Strategic Pivot Brief', sub:'2026 pivot strategy', ver:'v1.1', date:'2026', series:'Business — Orbital AI', words:null, status:'active',
+    abstract:"Strategic pivot brief for Orbital AI's 2026 repositioning. Documents the pivot rationale, target market shift, and go-forward strategy.",
+    keywords:['Orbital AI','strategic pivot','2026','positioning'],
+    path:'Business/2026 Pivot/Orbital AI — Strategic Pivot Brief v1.1.md' },
+
+  { id:'biz5', cat:'business', sec:'business', title:'LUMARA Enterprise — Offer Specification', sub:'Enterprise offer and pricing structure', ver:'v1', date:'2026', series:'Business — LUMARA', words:null, status:'draft',
+    abstract:'Enterprise offer specification for LUMARA. Defines product scope, pricing tiers, and implementation commitments for enterprise buyers.',
+    keywords:['LUMARA','enterprise','offer','pricing'],
+    path:'Business/Business plans/LUMARA Enterprise — Offer Specification v1.md' },
+
+  // WRITING
+  { id:'wrt1', cat:'writing', sec:'writing', title:'LinkedIn — Google PAT Worker Supplement', sub:'Google I/O 2026 + PAT scoring for SEO workers', ver:'v3', date:'June 2026', series:'Writing — LinkedIn / Mechanical Musings', words:null, status:'active',
+    abstract:"Google I/O 2026 confirmed the timeline for SEO Analysts and digital publishers. 58% lower CTR for top-ranked pages with AI Overview. 33% drop in Google referral traffic. PAT applied to two occupational cases: obvious pivots (AI SEO tooling, analytics) score 0.068 and 0.110 — not pivots. Survivable moves run toward digital PR, editorial strategy, domain expert writing, and ghostwriting built on specific client context.",
+    keywords:['LinkedIn','Google PAT','SEO displacement','PAT scoring','career pivots'],
+    path:'Writing/MechanicalMusings_LinkedIn_GooglePAT_v3.md' },
+
+  { id:'wrt2', cat:'writing', sec:'writing', title:'Substack — Google PAT (Full Essay)', sub:'Full Substack essay version', ver:'v2', date:'June 2026', series:'Writing — Substack / Mechanical Musings', words:null, status:'draft',
+    abstract:'Full Substack essay applying PAT to Google Search displacement and its downstream effects on SEO professionals and content writers. Second draft.',
+    keywords:['Substack','Google','PAT','SEO','content writers'],
+    path:'Writing/MechanicalMusings_Substack_GooglePAT_v2.md' },
+
+  { id:'wrt3', cat:'writing', sec:'writing', title:'Writing Backlog', sub:'Master backlog — all channels', ver:'v3', date:'May 2026', series:'Writing — Operations', words:null, status:'active',
+    abstract:'Single source of truth for all content, product, and strategy. Tracks 20-piece Shot Across the Bow series status, Mechanical Musings backlog, LinkedIn post schedule, and Substack pipeline. Meta is LIVE. Google is next.',
+    keywords:['writing backlog','content calendar','Mechanical Musings','LinkedIn','Substack'],
+    path:'Writing/Writing Backlog.md' },
+];
+
+// ─── STATE
+let state = { section: 'all', filter: 'all', search: '', doc: null, mode: 'shorter' };
+
+// ─── SECTIONS
+const NAV = [
+  { id:'all', label:'All Documents', icon:'📋' },
+  { group:'Papers', items:[
+    { id:'rdf', label:'RDF Series' },
+    { id:'cop', label:'Currency of Power' },
+    { id:'satb', label:'Shot Across the Bow' },
+  ]},
+  { id:'whitepaper', label:'White Papers', icon:'📝' },
+  { id:'business', label:'Business', icon:'💼' },
+  { id:'writing', label:'Writing', icon:'✍️' },
+];
+
+function countFor(id) {
+  if (id === 'all') return DOCS.length;
+  return DOCS.filter(d => d.sec === id || d.cat === id).length;
+}
+
+function filteredDocs() {
+  return DOCS.filter(d => {
+    if (state.section !== 'all') {
+      const match = d.sec === state.section || d.cat === state.section;
+      if (!match) return false;
+    }
+    if (state.filter !== 'all' && d.status !== state.filter) return false;
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const hay = [d.title, d.sub, d.abstract, ...(d.keywords||[]), d.series].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderSidebar() {
+  let h = '';
+  for (const n of NAV) {
+    if (n.group) {
+      h += '<div class="sidebar-group"><div class="sidebar-group-label">' + n.group + '</div>';
+      for (const item of n.items) {
+        h += '<div class="nav-item' + (state.section===item.id?' active':'') + '" onclick="go(\'' + item.id + '\',\'' + item.label + '\')">' + item.label + '<span class="nav-count">' + countFor(item.id) + '</span></div>';
+      }
+      h += '</div>';
+    } else {
+      h += '<div class="sidebar-group"><div class="nav-item' + (state.section===n.id?' active':'') + '" onclick="go(\'' + n.id + '\',\'' + n.label + '\')">' + (n.icon||'') + ' ' + n.label + '<span class="nav-count">' + countFor(n.id) + '</span></div></div>';
+    }
+  }
+  document.getElementById('sidebar').innerHTML = h;
+}
+
+function renderStats() {
+  const live = DOCS.filter(d=>d.status==='live').length;
+  const active = DOCS.filter(d=>d.status==='active').length;
+  const words = DOCS.filter(d=>d.words).reduce((s,d)=>s+d.words,0);
+  document.getElementById('statsPills').innerHTML =
+    '<div class="stat-pill"><strong>' + DOCS.length + '</strong> docs</div>' +
+    '<div class="stat-pill"><strong>' + Math.round(words/1000) + 'k</strong> words</div>' +
+    '<div class="stat-pill"><strong>' + live + '</strong> published</div>' +
+    '<div class="stat-pill"><strong>' + active + '</strong> active</div>';
+}
+
+function renderCards() {
+  const docs = filteredDocs();
+  document.getElementById('docCount').textContent = docs.length + ' doc' + (docs.length!==1?'s':'');
+  if (!docs.length) {
+    document.getElementById('grid').innerHTML = '<div class="empty-state">No documents match your filters.</div>';
+    return;
+  }
+  document.getElementById('grid').innerHTML = docs.map(d => {
+    const wc = d.words ? d.words.toLocaleString() + ' words' : '';
+    return '<div class="card" onclick="openDoc(\'' + d.id + '\')">' +
+      '<div class="card-header"><div class="card-title">' + d.title + '</div><span class="vbadge">' + d.ver + '</span></div>' +
+      (d.sub ? '<div class="card-series">' + d.sub + '</div>' : '') +
+      (d.series ? '<div class="card-series">' + d.series + '</div>' : '') +
+      '<div class="card-abstract">' + d.abstract + '</div>' +
+      '<div class="card-footer">' +
+        '<span class="tag tag-' + d.cat + '">' + d.cat + '</span>' +
+        (wc ? '<span class="meta-text">' + wc + '</span>' : '') +
+        (d.date ? '<span class="meta-text">' + d.date + '</span>' : '') +
+        '<span class="status-dot ' + d.status + '">' + d.status + '</span>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function renderAll() { renderSidebar(); renderStats(); renderCards(); }
+
+// ─── NAV
+function go(id, label) {
+  state.section = id;
+  const labels = { all:'All Documents', rdf:'RDF Series', cop:'Currency of Power', satb:'Shot Across the Bow', whitepaper:'White Papers', business:'Business', writing:'Writing' };
+  document.getElementById('mainTitle').textContent = labels[id] || label;
+  renderAll();
+}
+
+function setFilter(f, el) {
+  state.filter = f;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+}
+
+function doSearch(q) { state.search = q; renderCards(); }
+
+// ─── PANEL
+function openDoc(id) {
+  const d = DOCS.find(x=>x.id===id);
+  if (!d) return;
+  state.doc = d;
+
+  document.getElementById('pTitle').textContent = d.title;
+  document.getElementById('pMeta').innerHTML =
+    '<span class="vbadge">' + d.ver + '</span>' +
+    '<span class="tag tag-' + d.cat + '">' + d.cat + '</span>' +
+    '<span class="status-dot ' + d.status + '">' + d.status + '</span>' +
+    (d.date ? '<span class="meta-text">' + d.date + '</span>' : '');
+
+  const kw = (d.keywords||[]).map(k=>'<span class="kw">'+k+'</span>').join('');
+  document.getElementById('pBody').innerHTML =
+    '<div><div class="section-label">Info</div>' +
+    '<div class="info-grid">' +
+      '<div class="info-cell"><div class="info-cell-label">Version</div><div class="info-cell-value">' + d.ver + '</div></div>' +
+      '<div class="info-cell"><div class="info-cell-label">Date</div><div class="info-cell-value">' + (d.date||'—') + '</div></div>' +
+      '<div class="info-cell"><div class="info-cell-label">Words</div><div class="info-cell-value">' + (d.words?d.words.toLocaleString():'—') + '</div></div>' +
+      '<div class="info-cell"><div class="info-cell-label">Status</div><div class="info-cell-value" style="text-transform:capitalize">' + d.status + '</div></div>' +
+    '</div></div>' +
+    (d.series ? '<div><div class="section-label">Series</div><div class="abstract-text" style="font-style:italic">'+d.series+'</div></div>' : '') +
+    '<div><div class="section-label">Abstract</div><div class="abstract-text" id="abstractText">' + d.abstract + '</div></div>' +
+    (kw ? '<div><div class="section-label">Keywords</div><div class="kw-list">' + kw + '</div></div>' : '') +
+    '<div><div class="section-label">File Path</div><div class="file-path">Obsidian Sync / ' + d.path + '</div></div>' +
+    '<div class="edit-area"><div class="section-label">Edit Abstract</div><textarea id="editBox">' + d.abstract.replace(/</g,'&lt;') + '</textarea></div>' +
+    '<div><div class="section-label">AI Rewrite</div>' +
+      '<div class="rewrite-modes">' +
+        '<div class="mode-btn sel" onclick="setMode(\'shorter\',this)">Tighten</div>' +
+        '<div class="mode-btn" onclick="setMode(\'sharper\',this)">Sharpen argument</div>' +
+        '<div class="mode-btn" onclick="setMode(\'linkedin\',this)">LinkedIn hook</div>' +
+        '<div class="mode-btn" onclick="setMode(\'substack\',this)">Substack hook</div>' +
+        '<div class="mode-btn" onclick="setMode(\'abstract\',this)">Formal abstract</div>' +
+      '</div>' +
+      (typeof window.cowork !== 'undefined'
+        ? '<button class="btn btn-primary" onclick="runRewrite()">✦ Rewrite with Claude</button>' +
+          '<div class="spinner-row" id="spinner"><div class="spin"></div> Claude is rewriting…</div>' +
+          '<div class="ai-box always-visible" id="aiBox"><div class="ai-box-label">✦ Claude rewrite</div><textarea class="ai-result-box" id="aiText" placeholder="Your rewrite will appear here…" readonly></textarea><div id="aiActions" style="display:none;margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="useRewrite()">Use this version</button></div></div>'
+        : '<button class="btn btn-primary" id="claudeLink" onclick="openInClaude()">✦ Rewrite in Claude</button>' +
+          '<div class="ai-box always-visible" id="aiBox"><div class="ai-box-label">✦ Paste result here</div><textarea class="ai-result-box" id="aiText" placeholder="Paste Claude\'s rewrite here, then click Use this version…"></textarea><div style="margin-top:8px"><button class="btn btn-ghost btn-sm" onclick="useRewrite()">Use this version</button></div></div>'
+      ) +
+    '</div>';
+
+  const obsidianUrl = 'obsidian://open?vault=Obsidian%20Sync&file=' + encodeURIComponent(d.path);
+  document.getElementById('pFooter').innerHTML =
+    '<button class="btn btn-primary" onclick="saveEdit()">Save</button>' +
+    '<a class="btn btn-obsidian" href="' + obsidianUrl + '" title="Open in Obsidian">⟡ Open in Obsidian</a>' +
+    '<button class="btn btn-ghost" onclick="copyText()">Copy</button>' +
+    '<button class="btn btn-ghost" onclick="closePanel()">Close</button>';
+
+  document.getElementById('overlay').classList.add('open');
+}
+
+function setMode(m, el) {
+  state.mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+async function runRewrite() {
+  const d = state.doc; if (!d) return;
+  const text = document.getElementById('editBox').value;
+  const spin = document.getElementById('spinner');
+  const box = document.getElementById('aiBox');
+  spin.classList.add('show');
+  box.classList.remove('show');
+
+  const prompts = {
+    shorter: 'Tighten this text. Cut every word that does not earn its place. Keep the core argument, remove filler. Aim for 30-40% shorter. No em dashes.',
+    sharper: 'Sharpen the argument. Make the key insight clearer and more direct. Lead with the strongest claim. No em dashes.',
+    linkedin: 'Rewrite as a LinkedIn post hook (2-3 lines only). Direct, specific, intriguing. No em dashes. No "not X, it\'s Y" constructions.',
+    substack: 'Rewrite as a Substack opening hook. 2-3 sentences that make the reader need to keep reading. Specific, not vague. No em dashes.',
+    abstract: 'Rewrite as a formal academic abstract (150-200 words). Problem, method, key findings, implications.',
+  };
+
+  try {
+    const result = await window.cowork.askClaude(
+      'Document: ' + d.title + '\n\nInstruction: ' + prompts[state.mode] + '\n\nText:\n' + text,
+      [{ type: 'text', text: text }]
+    );
+    const ta = document.getElementById('aiText');
+    ta.value = result;
+    ta.removeAttribute('readonly');
+    document.getElementById('aiActions').style.display = 'block';
+  } catch(e) {
+    document.getElementById('aiText').value = 'Error: ' + e.message;
+  }
+  spin.classList.remove('show');
+}
+
+function openInClaude() {
+  const d = state.doc; if (!d) return;
+  const text = document.getElementById('editBox').value;
+  const prompts = {
+    shorter: 'Tighten this text. Cut every word that does not earn its place. Keep the core argument, remove filler. Aim for 30-40% shorter. No em dashes.',
+    sharper: 'Sharpen the argument. Make the key insight clearer and more direct. Lead with the strongest claim. No em dashes.',
+    linkedin: 'Rewrite as a LinkedIn post hook (2-3 lines only). Direct, specific, intriguing. No em dashes.',
+    substack: 'Rewrite as a Substack opening hook — 2-3 sentences that make the reader need to keep reading. Specific, not vague. No em dashes.',
+    abstract: 'Rewrite as a formal academic abstract (150-200 words). Problem, method, key findings, implications.',
+  };
+  const prompt = 'Document: ' + d.title + '\n\n' + prompts[state.mode] + '\n\nText to rewrite:\n' + text;
+  const url = 'https://claude.ai/new?q=' + encodeURIComponent(prompt);
+  window.open(url, '_blank');
+}
+
+function useRewrite() {
+  const t = document.getElementById('aiText').value;
+  if (t && t !== 'Your rewrite will appear here…') {
+    document.getElementById('editBox').value = t;
+    document.getElementById('aiText').value = '';
+    document.getElementById('aiText').setAttribute('readonly', true);
+    document.getElementById('aiActions').style.display = 'none';
+  }
+}
+
+function saveEdit() {
+  const d = state.doc; if (!d) return;
+  d.abstract = document.getElementById('editBox').value;
+  closePanel();
+  renderCards();
+}
+
+function copyText() {
+  const t = document.getElementById('editBox').value;
+  navigator.clipboard.writeText(t).then(() => {
+    const btn = event.target;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = 'Copy', 1500);
+  });
+}
+
+function closePanel() { document.getElementById('overlay').classList.remove('open'); state.doc = null; }
+function maybeClose(e) { if (e.target === document.getElementById('overlay')) closePanel(); }
+
+// REFRESH
+const LAST_SYNCED = 'June 18, 2026';
+function doRefresh() {
+  const btn = document.querySelector('.refresh-btn');
+  btn.classList.add('spinning');
+  btn.textContent = '↻ Syncing…';
+  setTimeout(() => {
+    renderAll();
+    btn.classList.remove('spinning');
+    btn.textContent = '↻ Refresh';
+    // show toast
+    const t = document.createElement('div');
+    t.style.cssText = 'position:fixed;bottom:20px;right:20px;background:#1a1814;color:#fff;padding:10px 16px;border-radius:8px;font-size:12px;z-index:999;opacity:1;transition:opacity 0.3s';
+    t.textContent = 'Dashboard refreshed · Last vault sync: ' + LAST_SYNCED;
+    document.body.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2500);
+  }, 400);
+}
+
+// INIT
+renderAll();
+</script>
+</body>
+</html>

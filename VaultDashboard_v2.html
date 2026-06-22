@@ -1,0 +1,3890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbital AI — Vault Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<style>
+:root {
+  --bg:#f6f5f1;--surface:#fff;--border:#e2ddd6;--text:#1a1814;
+  --muted:#6b6560;--faint:#a09890;--accent:#5b3fa8;--accent-light:#ede9f8;
+  --accent-mid:#8b68d4;--green:#2d6a4f;--green-bg:#d8f3dc;
+  --amber:#b45309;--amber-bg:#fef3c7;--blue:#1565c0;--blue-bg:#dce8fd;
+  --red:#991b1b;--red-bg:#fee2e2;
+}
+body.dark {
+  --bg:#18171a;--surface:#222028;--border:#353340;--text:#e8e6f0;
+  --muted:#9991b0;--faint:#5c5870;--accent:#9b7ef0;--accent-light:#2a2050;
+  --accent-mid:#7b5dd4;--green:#4ade80;--green-bg:#14291e;
+  --amber:#fbbf24;--amber-bg:#2a1f07;--blue:#60a5fa;--blue-bg:#0f1e36;
+  --red:#f87171;--red-bg:#2a0f0f;
+}
+body.dark .tag-fmt{background:#2a2840;color:#a89fd8;border-color:#3a3660}
+body.dark .pv th{background:#2a2840}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+
+/* LANDING */
+.landing{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:20px;padding:40px}
+.landing-logo{font-size:26px;font-weight:800;letter-spacing:-.5px}
+.landing-logo span{color:var(--faint);font-weight:400}
+.landing-sub{font-size:14px;color:var(--muted);max-width:380px;text-align:center;line-height:1.6}
+.connect-btn{background:var(--accent);color:#fff;border:none;padding:11px 26px;border-radius:9px;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.connect-btn:hover{opacity:.85}
+.landing-note{font-size:11px;color:var(--faint);max-width:360px;text-align:center}
+.landing-features{display:grid;grid-template-columns:1fr 1fr;gap:9px;max-width:400px}
+.feat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:11px;font-size:11px;color:var(--muted)}
+.feat strong{display:block;color:var(--text);margin-bottom:3px;font-size:12px}
+#folderInput{display:none}
+
+/* APP */
+.app{display:flex;flex-direction:column;flex:1;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand{font-size:13px;font-weight:700;white-space:nowrap}
+.brand span{color:var(--faint);font-weight:400}
+.vault-pill{font-size:11px;color:var(--accent);background:var(--accent-light);padding:2px 8px;border-radius:12px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.search-box{flex:1;max-width:280px;position:relative}
+.search-box input{width:100%;padding:5px 10px 5px 26px;border:1px solid var(--border);border-radius:7px;background:var(--bg);font-size:12px;color:var(--text);outline:none}
+.search-box input:focus{border-color:var(--accent-mid)}
+.si{position:absolute;left:9px;top:50%;transform:translateY(-50%);color:var(--faint);font-size:10px;pointer-events:none}
+.stats-pills{display:flex;gap:5px;margin-left:auto}
+.spill{background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:2px 8px;font-size:10px;color:var(--muted);white-space:nowrap}
+.spill strong{color:var(--text)}
+.topbar-btns{display:flex;gap:5px;flex-shrink:0}
+.tbtn{font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s}
+.tbtn:hover{border-color:var(--accent-mid);color:var(--accent);background:var(--accent-light)}
+
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* SIDEBAR */
+.sidebar{width:192px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:10px 0}
+.sidebar::-webkit-scrollbar{width:3px}
+.sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.sg{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);padding:8px 12px 3px}
+.ni{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;cursor:pointer;font-size:11px;color:var(--muted);border-left:2px solid transparent;transition:all .1s}
+.ni:hover{background:var(--bg);color:var(--text)}
+.ni.active{background:var(--accent-light);color:var(--accent);border-left-color:var(--accent);font-weight:600}
+.nc{font-size:9px;padding:1px 5px;border-radius:7px;background:var(--bg);border:1px solid var(--border);color:var(--faint);min-width:16px;text-align:center;flex-shrink:0}
+.ni.active .nc{background:var(--accent-light);border-color:var(--accent-mid);color:var(--accent)}
+.ni-in{padding-left:20px;font-size:10px}
+.ni-chevron{font-size:9px;color:var(--faint);margin:0 4px;flex-shrink:0;transition:transform .15s;user-select:none}
+.ni-folder{font-size:10px;gap:4px}
+.ni-folder .ni-folder-icon{flex-shrink:0;font-size:10px}
+.ni-folder.active{background:var(--accent-light);color:var(--accent);border-left-color:var(--accent);font-weight:600}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.main-header{padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.main-title{font-size:14px;font-weight:700}
+#backBtn{display:none;background:none;border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:12px;color:var(--muted);cursor:pointer;line-height:1.6;transition:all .15s;flex-shrink:0}
+#backBtn:hover{border-color:var(--accent-mid);color:var(--accent);background:var(--accent-light)}
+.doc-count{font-size:11px;color:var(--faint)}
+.filter-row{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.chip{font-size:10px;padding:3px 9px;border-radius:14px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:var(--surface);transition:all .1s;font-weight:500}
+.chip:hover{border-color:var(--accent-mid);color:var(--accent)}
+.chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+
+.cards{flex:1;overflow-y:auto;padding:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;align-content:start}
+.cards::-webkit-scrollbar{width:4px}
+.cards::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:13px;cursor:pointer;transition:border-color .15s,box-shadow .15s;display:flex;flex-direction:column;gap:6px;user-select:none}
+.card:hover{border-color:var(--accent-mid);box-shadow:0 2px 8px rgba(91,63,168,.07)}
+.card-header{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.card-title{font-size:11px;font-weight:700;color:var(--text);line-height:1.35;flex:1}
+.vbadge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;background:var(--accent-light);color:var(--accent);white-space:nowrap;flex-shrink:0}
+.card-path{font-size:9px;color:var(--faint);font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-abstract{font-size:10px;color:var(--muted);line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+.card-footer{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-top:5px;border-top:1px solid var(--border)}
+.tag{font-size:8px;font-weight:700;padding:2px 5px;border-radius:3px;letter-spacing:.2px;text-transform:uppercase}
+.tag-papers{background:var(--green-bg);color:var(--green)}
+.tag-whitepaper{background:var(--accent-light);color:var(--accent)}
+.tag-business{background:var(--amber-bg);color:var(--amber)}
+.tag-writing{background:var(--blue-bg);color:var(--blue)}
+.tag-other{background:var(--bg);color:var(--muted);border:1px solid var(--border)}
+.tag-system{background:#f3e8ff;color:#7e22ce}
+.tag-fmt{background:#f0f0f0;color:#555;border:1px solid #ddd}
+.sdot{font-size:9px;font-weight:600;display:flex;align-items:center;gap:2px;margin-left:auto}
+.sdot::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--faint)}
+.sdot.live::before,.sdot.live{background:var(--green);color:var(--green)}
+.sdot.live::before{background:var(--green)}
+.sdot.active::before{background:var(--accent)}.sdot.active{color:var(--accent)}
+.sdot.draft::before{background:var(--amber)}.sdot.draft{color:var(--amber)}
+.sdot.archived::before{background:var(--faint)}.sdot.archived{color:var(--faint)}
+.wc{font-size:9px;color:var(--faint)}
+.hint{font-size:9px;color:var(--faint);opacity:.7}
+/* Card context menu */
+#cardCtxMenu{position:fixed;z-index:9999;background:var(--surface);border:1px solid var(--border);border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.18);min-width:170px;padding:4px 0;display:none;font-size:11px}
+#cardCtxMenu .ctx-item{padding:7px 14px;cursor:pointer;color:var(--text);white-space:nowrap;display:flex;align-items:center;gap:7px}
+#cardCtxMenu .ctx-item:hover{background:var(--accent-light);color:var(--accent)}
+#cardCtxMenu .ctx-sep{height:1px;background:var(--border);margin:3px 0}
+#cardCtxMenu .ctx-item.danger{color:#ef4444}
+#cardCtxMenu .ctx-item.danger:hover{background:#fef2f2}
+/* New-file badge on cards */
+.card._new{border-color:var(--accent-mid);border-style:dashed}
+/* Folder picker in editor */
+#folderPicker{font-size:10px;padding:2px 6px;border:1px solid var(--border);border-radius:5px;background:var(--bg);color:var(--muted);cursor:pointer;max-width:220px}
+#folderPicker:focus{outline:none;border-color:var(--accent-mid)}
+.empty{grid-column:1/-1;text-align:center;padding:50px;color:var(--faint);font-size:12px}
+.folder-card{background:var(--bg);border:1px dashed var(--border);border-radius:8px;padding:13px 16px;cursor:pointer;display:flex;align-items:center;gap:10px;transition:border-color .15s,background .15s}
+.folder-card:hover{border-color:var(--accent-mid);background:var(--accent-light)}
+.folder-icon{font-size:18px;flex-shrink:0}
+.folder-name{font-size:11px;font-weight:700;color:var(--text);flex:1}
+.folder-cnt{font-size:10px;color:var(--faint);white-space:nowrap}
+.back-card{background:var(--accent-light);border-color:var(--accent-mid);color:var(--accent);font-size:11px;font-weight:700;justify-content:center}
+
+/* LOADING */
+.loading-screen{position:fixed;inset:0;background:rgba(246,245,241,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:500}
+.loading-screen h3{font-size:15px;font-weight:700}
+.loading-screen p{font-size:12px;color:var(--muted)}
+.prog{width:260px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:var(--accent);border-radius:2px;transition:width .2s}
+
+/* EDITOR MODAL */
+.eo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:300;flex-direction:column}
+.eo.open{display:flex}
+.em{background:var(--surface);flex:1;display:flex;flex-direction:column;margin:18px;border-radius:11px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.22);max-height:calc(100vh - 36px)}
+.eh{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0}
+.ef{font-size:12px;font-weight:700;flex:1;font-family:monospace;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ed{font-size:10px;color:var(--amber);font-weight:600;display:none}
+.ed.show{display:inline}
+.eb{flex:1;display:flex;overflow:hidden}
+.ep{flex:1;display:flex;flex-direction:column;overflow:hidden;border-right:1px solid var(--border)}
+.ep:last-child{border-right:none}
+.pl{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);padding:7px 13px;background:var(--bg);border-bottom:1px solid var(--border);flex-shrink:0}
+.et{flex:1;resize:none;border:none;outline:none;padding:16px;font-family:'SF Mono','Menlo',monospace;font-size:12px;line-height:1.75;color:var(--text);background:var(--surface);overflow-y:auto}
+.pv{flex:1;overflow-y:auto;padding:18px;font-size:13px;line-height:1.7;color:var(--text)}
+.pv h1,.pv h2,.pv h3{font-weight:700;margin:1em 0 .4em;line-height:1.3}
+.pv h1{font-size:20px;border-bottom:2px solid var(--border);padding-bottom:7px}
+.pv h2{font-size:16px;border-bottom:1px solid var(--border);padding-bottom:5px}
+.pv h3{font-size:14px}
+.pv p{margin-bottom:.8em}
+.pv ul,.pv ol{padding-left:18px;margin-bottom:.8em}
+.pv li{margin-bottom:.25em}
+.pv code{background:var(--bg);border:1px solid var(--border);border-radius:3px;padding:1px 4px;font-size:11px;font-family:monospace}
+.pv pre{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:12px;overflow-x:auto;margin-bottom:.8em}
+.pv pre code{border:none;padding:0;background:none}
+.pv blockquote{border-left:3px solid var(--accent-mid);padding-left:12px;color:var(--muted);margin:0 0 .8em}
+.pv table{border-collapse:collapse;width:100%;margin-bottom:.8em;font-size:12px}
+.pv th,.pv td{border:1px solid var(--border);padding:6px 9px;text-align:left}
+.pv th{background:var(--bg);font-weight:600}
+.pv a{color:var(--accent);text-decoration:none}
+.pv hr{border:none;border-top:1px solid var(--border);margin:1em 0}
+.ef2{padding:9px 14px;border-top:1px solid var(--border);display:flex;gap:7px;align-items:center;flex-shrink:0;background:var(--bg)}
+.btn{font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-ghost{background:var(--surface);border:1px solid var(--border);color:var(--muted)}
+.btn-ghost:hover{opacity:1;border-color:var(--accent-mid);color:var(--accent)}
+.btn-obs{background:#7c3aed;color:#fff;text-decoration:none;font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;display:inline-flex;align-items:center;gap:4px}
+.btn-obs:hover{opacity:.82}
+.ss{font-size:10px;color:var(--green);font-weight:600;display:none}
+.ss.show{display:inline}
+.dl-note{font-size:10px;color:var(--faint);margin-left:4px}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--faint)}
+
+.toast{position:fixed;bottom:16px;right:16px;background:#1a1814;color:#fff;padding:9px 14px;border-radius:7px;font-size:11px;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+
+/* card focus state */
+.card.card-focused{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-light);background:var(--accent-light)}
+.card[draggable]{cursor:grab}
+.card.card-dragging{opacity:.45;transform:scale(.97)}
+
+/* sidebar folder expand */
+.ni-folder-drop{overflow:hidden;max-height:0;transition:max-height .2s ease;background:var(--bg)}
+.ni-folder-drop.open{max-height:600px}
+.ni-folder-item{display:flex;align-items:center;justify-content:space-between;padding:3px 12px 3px 28px;font-size:10px;color:var(--muted);cursor:pointer;gap:4px;border-left:2px solid transparent}
+.ni-folder-item:hover{background:var(--accent-light);color:var(--accent)}
+.ni-folder-item.card-focused{color:var(--accent);font-weight:600}
+.ni-drag-hint{font-size:9px;color:var(--faint);padding:0 12px 4px 28px;font-style:italic}
+
+/* graph drop zone highlight */
+.graph-canvas.drag-over{outline:2px dashed var(--accent);outline-offset:-4px}
+.graph-fab.has-focus{background:var(--accent);box-shadow:0 4px 18px rgba(91,63,168,.55),0 0 0 3px var(--accent-light)}
+
+/* graph sidebar */
+.graph-body{display:flex;flex:1;overflow:hidden}
+.graph-sidebar{width:192px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:10px 0}
+.graph-sidebar::-webkit-scrollbar{width:3px}
+.graph-sidebar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.gsb-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--faint);padding:8px 12px 3px}
+.gsb-item{display:flex;align-items:center;justify-content:space-between;padding:4px 12px;cursor:pointer;font-size:11px;color:var(--muted);border-left:2px solid transparent;gap:4px;transition:all .1s}
+.gsb-item:hover{background:var(--bg);color:var(--text)}
+.gsb-item-in{padding-left:20px;font-size:10px}
+.gsb-cnt{font-size:9px;padding:1px 5px;border-radius:7px;background:var(--bg);border:1px solid var(--border);color:var(--faint);min-width:16px;text-align:center;flex-shrink:0}
+/* expandable file list under each section */
+.gsb-drop{overflow:hidden;max-height:0;transition:max-height .22s ease;background:var(--bg)}
+.gsb-drop.open{max-height:800px}
+.gsb-file{display:flex;align-items:center;gap:5px;padding:3px 10px 3px 22px;font-size:10px;color:var(--muted);cursor:grab;border-left:2px solid transparent;transition:background .1s}
+.gsb-file:hover{background:var(--accent-light);color:var(--accent);border-left-color:var(--accent-mid)}
+.gsb-file.on-canvas{color:var(--green);font-weight:600}
+.gsb-drag-hint{font-size:9px;color:var(--faint);padding:3px 10px 4px 22px;font-style:italic}
+
+/* graph search panel */
+.gsearch{position:absolute;top:12px;right:12px;z-index:10;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:10px;width:220px;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+.gsearch input{width:100%;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;background:var(--bg);color:var(--text);outline:none;margin-bottom:6px}
+.gsearch input:focus{border-color:var(--accent-mid)}
+.gsearch-results{max-height:160px;overflow-y:auto;display:flex;flex-direction:column;gap:3px}
+.gsearch-item{font-size:10px;padding:4px 8px;border-radius:5px;cursor:pointer;color:var(--text);display:flex;align-items:center;gap:6px;transition:background .1s}
+.gsearch-item:hover{background:var(--accent-light);color:var(--accent)}
+.gsearch-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.gsearch-none{font-size:10px;color:var(--faint);padding:4px 8px}
+
+/* ── GRAPH VIEW ── */
+.graph-fab{position:fixed;bottom:24px;left:24px;z-index:150;width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:19px;cursor:pointer;box-shadow:0 4px 18px rgba(91,63,168,.4);display:flex;align-items:center;justify-content:center;transition:transform .15s,opacity .15s}
+.graph-fab:hover{transform:scale(1.1);opacity:.92}
+.graph-overlay{display:none;position:fixed;inset:0;z-index:200;background:var(--bg);flex-direction:column}
+.graph-overlay.open{display:flex}
+.graph-bar{background:var(--surface);border-bottom:1px solid var(--border);padding:9px 16px;display:flex;align-items:center;gap:8px;flex-shrink:0}
+.graph-bar .brand{font-size:13px}
+.graph-btns{margin-left:auto;display:flex;gap:6px}
+.graph-hint{padding:5px 16px;font-size:10px;color:var(--faint);background:var(--surface);border-top:1px solid var(--border);text-align:center;flex-shrink:0}
+.graph-canvas{flex:1;min-width:0;position:relative;overflow:hidden;background:var(--bg)}
+.graph-world{position:absolute;transform-origin:0 0}
+/* nodes */
+.gnode{position:absolute;width:178px;background:var(--surface);border:1.5px solid var(--border);border-radius:8px;display:flex;user-select:none;box-shadow:0 1px 4px rgba(0,0,0,.06);transition:border-color .1s,box-shadow .1s}
+.gnode:hover{border-color:var(--accent-mid);box-shadow:0 2px 10px rgba(91,63,168,.12)}
+.gnode.gsel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-light)}
+.gnode.ghover{border-color:var(--green);box-shadow:0 0 0 3px var(--green-bg)}
+.gnode-stripe{width:4px;border-radius:6px 0 0 6px;flex-shrink:0;min-height:64px}
+.gnode-body{flex:1;padding:7px 6px 7px 8px;overflow:hidden;min-width:0;cursor:grab}
+.gnode-body:active{cursor:grabbing}
+.gnode-title{font-size:10px;font-weight:700;line-height:1.35;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+.gnode-meta{display:flex;gap:4px;align-items:center}
+.gnode-wc{font-size:8px;color:var(--faint)}
+.gnode-handle{width:22px;display:flex;align-items:center;justify-content:center;cursor:crosshair;color:var(--faint);border-left:1px solid var(--border);border-radius:0 7px 7px 0;flex-shrink:0;font-size:9px;transition:background .1s,color .1s}
+.gnode-handle:hover{color:var(--accent);background:var(--accent-light)}
+/* edges */
+.gedge{stroke-width:1.5;fill:none;cursor:pointer;pointer-events:stroke;transition:stroke .1s,stroke-width .1s;opacity:0.82}
+.gedge.gedge-xx{stroke:#3b82f6}
+.gedge.gedge-xf{stroke:#f59e0b}
+.gedge.gedge-ff{stroke:#8b5cf6}
+.gedge.gedge-manual{stroke:#22c55e;stroke-dasharray:9 5}
+.gedge:hover{stroke-width:2.5;opacity:1}
+.gedge.gpulse{stroke:#22c55e!important;stroke-width:3.5!important;opacity:1!important;transition:stroke .05s,stroke-width .05s}
+.gedge.gparent{stroke-width:2.5;opacity:1}
+.gedge.gsel-edge{stroke:#ef4444!important;stroke-width:2.5;opacity:1}
+/* ── EDGE LEGEND ── */
+.graph-legend{position:absolute;top:12px;right:244px;background:var(--card-bg);border:1px solid var(--border);border-radius:9px;padding:8px 12px;font-size:10.5px;color:var(--muted);z-index:10;box-shadow:0 2px 12px rgba(0,0,0,.12);pointer-events:none;min-width:140px}
+.gl-row{display:flex;align-items:center;gap:7px;line-height:1.6}
+.gl-swatch{display:inline-block;width:22px;height:2.5px;border-radius:2px;flex-shrink:0}
+.gedge-subfolder{stroke:#0d9488;stroke-width:2;stroke-dasharray:6 4;fill:none;pointer-events:none;opacity:0.75}
+/* ── CONTEXT MENU ── */
+#gCtxMenu{position:fixed;z-index:9999;background:var(--card-bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,0.28);min-width:190px;padding:5px 0;display:none;user-select:none}
+/* bookmark panel */
+#bmPanel{position:fixed;z-index:9999;background:var(--card-bg);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.28);width:260px;padding:10px;display:none;user-select:none}
+.bm-save-row{display:flex;gap:6px;margin-bottom:8px}
+.bm-save-row input{flex:1;padding:5px 8px;border:1px solid var(--border);border-radius:6px;font-size:11px;background:var(--bg);color:var(--text);outline:none;min-width:0}
+.bm-save-row input:focus{border-color:var(--accent-mid)}
+.bm-save-row button{padding:5px 10px;border-radius:6px;border:none;background:var(--accent);color:#fff;font-size:11px;cursor:pointer;white-space:nowrap;font-weight:600}
+.bm-save-row button:hover{opacity:.88}
+.bm-divider{height:1px;background:var(--border);margin:2px 0 6px}
+.bm-empty{font-size:11px;color:var(--faint);padding:4px 2px}
+.bm-item{display:flex;align-items:center;gap:6px;padding:6px 4px;border-radius:6px;cursor:pointer;font-size:11px;color:var(--text)}
+.bm-item:hover{background:var(--accent-light);color:var(--accent)}
+.bm-item:hover .bm-del{opacity:1}
+.bm-label{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bm-date{font-size:9px;color:var(--faint);flex-shrink:0}
+.bm-del{flex-shrink:0;background:none;border:none;color:var(--faint);cursor:pointer;font-size:12px;padding:0 2px;opacity:0;line-height:1;transition:opacity .1s}
+.bm-del:hover{color:#dc2626!important}
+.gctx-item{padding:9px 15px;cursor:pointer;color:var(--text);font-size:13px;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.gctx-item:hover{background:var(--accent-light);color:var(--accent)}
+.gctx-item.danger{color:#dc2626}
+.gctx-item.danger:hover{background:#fee2e2;color:#dc2626}
+.gctx-item.disabled{opacity:0.45;pointer-events:none;font-weight:600;font-size:11px;color:var(--muted)}
+.gctx-sep{height:1px;background:var(--border);margin:4px 0}
+/* progress ring animation */
+@keyframes pring{from{stroke-dashoffset:44}to{stroke-dashoffset:0}}
+/* ── folder nodes ──────────────────────────────────────────────────── */
+.gfolder{position:absolute;width:210px;background:var(--surface);border:2px dashed var(--border);border-radius:10px;user-select:none;box-shadow:0 2px 8px rgba(0,0,0,.08);transition:border-color .15s,box-shadow .15s;cursor:grab}
+.gfolder:hover{border-color:var(--accent-mid);box-shadow:0 3px 14px rgba(91,63,168,.15)}
+.gfolder.gsel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-light)}
+.gfolder.gfolder-exp{border-style:solid;border-color:var(--accent-mid)}
+.gfolder-head{display:flex;align-items:center;gap:7px;padding:8px 10px 6px;cursor:grab}
+.gfolder-icon{font-size:14px;flex-shrink:0}
+.gfolder-name{flex:1;font-size:11px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gfolder-cnt{font-size:9px;padding:1px 6px;border-radius:7px;background:var(--bg);border:1px solid var(--border);color:var(--faint);flex-shrink:0}
+.gfolder-expand{padding:2px 10px 7px;font-size:9px;color:var(--accent);cursor:pointer;text-align:center;transition:opacity .1s}
+.gfolder-expand:hover{opacity:.7}
+.gfolder-handle{position:absolute;right:-1px;top:50%;transform:translateY(-50%);width:18px;height:30px;display:flex;align-items:center;justify-content:center;cursor:crosshair;color:var(--faint);font-size:9px;border-left:1px solid var(--border);border-radius:0 9px 9px 0;background:var(--surface);transition:background .1s,color .1s}
+.gfolder-handle:hover{color:var(--accent);background:var(--accent-light)}
+/* hub-connect highlight */
+@keyframes hubPulse{0%,100%{box-shadow:0 0 0 3px rgba(245,158,11,.3)} 50%{box-shadow:0 0 0 8px rgba(245,158,11,.08)}}
+.hub-target{border-color:#f59e0b!important;animation:hubPulse .8s ease infinite!important}
+.hub-selected{border-color:#f59e0b!important;box-shadow:0 0 0 2px rgba(245,158,11,.35)!important}
+/* node connect / disconnect animations */
+@keyframes nodeShake{
+  0%,100%{transform:translate(0,0) scale(1)}
+  12%{transform:translate(-6px,-4px) scale(1.05)}
+  25%{transform:translate(5px,5px) scale(0.96)}
+  38%{transform:translate(-5px,4px) scale(1.04)}
+  50%{transform:translate(6px,-5px) scale(0.97)}
+  63%{transform:translate(-4px,4px) scale(1.03)}
+  75%{transform:translate(4px,-3px) scale(0.98)}
+  88%{transform:translate(-2px,2px) scale(1.01)}
+}
+@keyframes nodeSpring{
+  0%{transform:scale(1)}
+  20%{transform:scale(1.14)}
+  40%{transform:scale(0.92)}
+  60%{transform:scale(1.07)}
+  80%{transform:scale(0.97)}
+  100%{transform:scale(1)}
+}
+@keyframes nodeFadeOut{
+  0%{opacity:1;transform:scale(1)}
+  20%{opacity:0.9;transform:scale(1.1)}
+  100%{opacity:0;transform:scale(0.55)}
+}
+.node-shake{animation:nodeShake 0.52s cubic-bezier(.36,.07,.19,.97) both}
+.node-spring{animation:nodeSpring 0.4s cubic-bezier(.36,.07,.19,.97) both}
+.node-fade{animation:nodeFadeOut 0.55s ease forwards;pointer-events:none}
+.pring-anim{animation:pring 2s linear forwards;transform-origin:10px 10px;transform:rotate(-90deg)}
+</style>
+</head>
+<body>
+
+<!-- hidden file input -->
+<input type="file" id="folderInput" webkitdirectory multiple accept=".md">
+
+<!-- LANDING -->
+<div id="landing" class="landing">
+  <div class="landing-logo">Orbital AI <span>/ Vault Dashboard</span></div>
+  <div class="landing-sub">Pick your Obsidian vault folder — every .md file gets scanned automatically.</div>
+  <button class="connect-btn" id="resumeBtn" style="display:none"></button>
+  <button class="connect-btn" onclick="pickFolder()" style="background:var(--surface);color:var(--text);border:1.5px solid var(--border)" id="selectBtn">📂 Select Vault Folder</button>
+  <div class="landing-features">
+    <div class="feat"><strong>📋 Auto-scan</strong>Reads every .md file, extracts titles, versions, and abstracts.</div>
+    <div class="feat"><strong>✏️ Split editor</strong>Double-click any card — raw markdown left, live preview right.</div>
+    <div class="feat"><strong>↓ Download edits</strong>Save changes as a file download to replace the original.</div>
+    <div class="feat"><strong>🔍 Search + filter</strong>Filter by status, category, or search across all content.</div>
+  </div>
+  <div class="landing-note">Works in Safari, Brave, Chrome, and Firefox. No server required — everything runs locally.</div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app" style="display:none">
+  <div class="topbar">
+    <div class="brand">Orbital AI <span>/ Vault</span></div>
+    <div class="vault-pill" id="vaultPill"></div>
+    <div class="search-box">
+      <span class="si">🔍</span>
+      <input type="text" id="searchInput" placeholder="Search all docs…" oninput="onSearch(this.value)">
+    </div>
+    <div class="stats-pills" id="statsPills"></div>
+    <div class="topbar-btns">
+      <button class="tbtn" id="graphTopBtn" onclick="toggleGraph()" title="Graph View" style="display:none">⬡ Web View</button>
+      <button class="tbtn" onclick="createNewFile()" title="Create a new markdown file">✦ New File</button>
+      <button class="tbtn" onclick="importFile()" title="Import a .md file into the vault">📥 Import</button>
+      <button class="tbtn" onclick="pickFolder()">↻ Reload Vault</button>
+      <button class="tbtn" id="darkBtn" onclick="toggleDark()" title="Toggle dark mode">💡</button>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main">
+      <div class="main-header">
+        <button id="backBtn" onclick="navBack()" title="Go back">← Back</button>
+        <div class="main-title" id="mainTitle">All Documents</div>
+        <div class="doc-count" id="docCount"></div>
+        <div class="filter-row">
+          <span class="chip active" onclick="setFilter('all',this)">All</span>
+          <span class="chip" onclick="setFilter('active',this)">Active</span>
+          <span class="chip" onclick="setFilter('live',this)">Published</span>
+          <span class="chip" onclick="setFilter('draft',this)">Draft</span>
+          <span class="chip" onclick="setFilter('archived',this)">Archived</span>
+          <span style="width:1px;background:var(--border);margin:0 2px;align-self:stretch"></span>
+          <span class="chip active" id="sortChipVer" onclick="setSort('version',this)">v# ↓</span>
+          <span class="chip" id="sortChipTitle" onclick="setSort('title',this)">A–Z</span>
+          <span class="chip" id="sortChipWords" onclick="setSort('words',this)">Length</span>
+        </div>
+      </div>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadingScreen" class="loading-screen" style="display:none">
+  <h3 id="lt">Reading vault…</h3>
+  <p id="ld">Scanning files…</p>
+  <div class="prog"><div class="prog-fill" id="pf" style="width:5%"></div></div>
+</div>
+
+<!-- EDITOR -->
+<div class="eo" id="eo">
+  <div class="em">
+    <div class="eh">
+      <div class="ef" id="ef">—</div>
+      <span class="ed" id="edDirty">● Unsaved</span>
+      <span class="vbadge" id="ev"></span>
+      <select id="folderPicker" title="Assign to folder" onchange="assignToFolder(this.value)" style="display:none"></select>
+      <a class="btn-obs" id="obsLink" href="#" target="_blank">⟡ Obsidian</a>
+      <button class="btn btn-ghost" onclick="openEditorGraph()" title="Open this file in graph view">⬡ Web View</button>
+      <button class="btn btn-primary" onclick="saveFile()">💾 Save</button>
+      <button class="btn btn-ghost" onclick="copyMD()">Copy MD</button>
+      <button class="btn btn-ghost" onclick="closeEditor()">Close</button>
+    </div>
+    <div class="eb">
+      <div class="ep">
+        <div class="pl">Raw Markdown</div>
+        <textarea class="et" id="eta" oninput="onInput(this.value)" spellcheck="false"></textarea>
+      </div>
+      <div class="ep">
+        <div class="pl">Preview</div>
+        <div class="pv" id="pv"></div>
+      </div>
+    </div>
+    <div class="ef2">
+      <span class="ss" id="ss">✓ Downloaded</span>
+      <span class="dl-note" id="dlNote"></span>
+      <button class="btn btn-ghost" style="margin-left:auto" onclick="closeEditor()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- CARD CONTEXT MENU -->
+<div id="cardCtxMenu"></div>
+
+<!-- GRAPH FAB -->
+<button class="graph-fab" id="graphFab" onclick="toggleGraph()" title="Graph View" style="display:none">⬡</button>
+
+<!-- GRAPH OVERLAY -->
+<div class="graph-overlay" id="graphOverlay">
+  <div class="graph-bar">
+    <div class="brand">Orbital AI <span style="color:var(--faint);font-weight:400">/ Graph</span></div>
+    <span style="font-size:10px;color:var(--faint)" id="graphNodeCount"></span>
+    <div class="graph-btns">
+      <button class="tbtn" id="graphShowAllBtn" onclick="graphShowAll()">Show All</button>
+      <label style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--muted);white-space:nowrap">
+        <span>Spread</span>
+        <input type="range" id="spreadSlider" min="0.5" max="3" step="0.25" value="1"
+          style="width:72px;accent-color:var(--accent);cursor:pointer"
+          oninput="spreadMul=parseFloat(this.value);document.getElementById('spreadVal').textContent=parseFloat(this.value).toFixed(2)+'×'">
+        <span id="spreadVal" style="width:30px;text-align:right">1.00×</span>
+      </label>
+      <button class="tbtn" onclick="graphReset()">Reset Layout</button>
+      <button class="tbtn" onclick="graphSave()">💾 Save Graph</button>
+      <button class="tbtn" id="bookmarkBtn" onclick="showBookmarkMenu()" title="Save or restore a named graph view">⭐ Bookmarks</button>
+      <button class="tbtn" onclick="toggleGraph()">✕ Close</button>
+    </div>
+  </div>
+  <div class="graph-body">
+    <div class="graph-sidebar" id="graphSidebar"></div>
+    <div class="graph-canvas" id="graphCanvas">
+      <div class="graph-world" id="graphWorld">
+        <svg id="graphSvg" style="position:absolute;top:0;left:0;width:12000px;height:8000px;pointer-events:none;overflow:visible"></svg>
+      </div>
+      <!-- connection type legend -->
+      <div class="graph-legend">
+        <div class="gl-row"><span class="gl-swatch" style="background:#3b82f6"></span>File → File</div>
+        <div class="gl-row"><span class="gl-swatch" style="background:#f59e0b"></span>File → Folder</div>
+        <div class="gl-row"><span class="gl-swatch" style="background:#8b5cf6"></span>Folder → Folder</div>
+        <div class="gl-row">
+          <span class="gl-swatch" style="background:none;border:none;display:inline-flex;align-items:center;width:12px;height:12px;margin-right:0">
+            <svg width="22" height="4" style="flex-shrink:0"><line x1="0" y1="2" x2="22" y2="2" stroke="#22c55e" stroke-width="2" stroke-dasharray="5 3"/></svg>
+          </span>
+          <span style="margin-left:4px">Manual connection</span>
+        </div>
+      </div>
+      <!-- add-node search panel -->
+      <div class="gsearch" id="gsearch">
+        <input type="text" id="gsearchInput" placeholder="Search to add file…" oninput="gsearchUpdate(this.value)" autocomplete="off">
+        <div class="gsearch-results" id="gsearchResults"></div>
+      </div>
+    </div>
+  </div>
+  <div class="graph-hint">Right-click node for options · Drag ⬤ to connect (hold 2s = parent) · Shift+click multi-select → drag handle to hub · Scroll to zoom · Right-click edge to delete</div>
+</div>
+<div id="gCtxMenu"></div>
+<div id="bmPanel"></div>
+
+<script>
+// CONFIG
+const SKIP_DIRS  = new Set(['.obsidian','.trash','Workout journal','Meal Planning','Todo','_Organizers','Shopping List','Attachments','attachments']);
+const SKIP_FILES = new Set(['Dashboard.md','Flutter.md','Scratchpad.md','qualcomm.md']);
+
+const CAT_MAP = [
+  [/radial disruption field/i,'papers'],
+  [/currency of power/i,'papers'],
+  [/white papers/i,'whitepaper'],
+  [/business/i,'business'],
+  [/writing/i,'writing'],
+  [/remora/i,'other'],
+  [/lumara/i,'other'],
+  [/swarmspace/i,'other'],
+  [/claude\//i,'system'],
+];
+
+const SEC_MAP = [
+  [/radial disruption field\/rdf papers/i,'rdf-core'],
+  [/radial disruption field\/1\. papers/i,'rdf-core'],
+  [/radial disruption field\/series/i,'satb'],
+  [/currency of power/i,'cop'],
+  [/white papers/i,'whitepapers'],
+  [/business/i,'business'],
+  [/writing/i,'writing'],
+  [/remora/i,'remora'],
+  [/lumara/i,'lumara'],
+  [/swarmspace/i,'swarmspace'],
+];
+
+// STATE
+const S = {files:[],section:'all',filter:'all',sort:'version',search:'',editFile:null,dirty:false,vaultName:'',focusFile:null,folderFilter:null};
+let bgQueue   = []; // files to retry in background
+let bgActive  = false;
+
+// ── FILE PICKER ──────────────────────────────────────────────────────────────
+// ── INDEXEDDB HANDLE PERSISTENCE ─────────────────────────────────────────────
+function _openHandleDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open('VaultDashHandles', 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore('h');
+    req.onsuccess = e => res(e.target.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function saveVaultHandle(handle) {
+  try {
+    const db = await _openHandleDB();
+    await new Promise((res, rej) => {
+      const tx = db.transaction('h', 'readwrite');
+      tx.objectStore('h').put(handle, 'last');
+      tx.oncomplete = res; tx.onerror = rej;
+    });
+  } catch(e) {}
+}
+async function loadVaultHandle() {
+  try {
+    const db = await _openHandleDB();
+    return new Promise(res => {
+      const tx = db.transaction('h', 'readonly');
+      const req = tx.objectStore('h').get('last');
+      req.onsuccess = () => res(req.result || null);
+      req.onerror = () => res(null);
+    });
+  } catch(e) { return null; }
+}
+
+// ── DIRECTORY HANDLE LOADING (FileSystem Access API) ─────────────────────────
+async function _collectFiles(dirEntry, pathSoFar, result) {
+  for await (const [name, entry] of dirEntry.entries()) {
+    const entryPath = pathSoFar ? pathSoFar + '/' + name : name;
+    if (entry.kind === 'directory') {
+      if (SKIP_DIRS.has(name) || name.startsWith('.')) continue;
+      await _collectFiles(entry, entryPath, result);
+    } else {
+      if (!name.endsWith('.md') && name !== 'vault-graph.json') continue;
+      try {
+        const file = await entry.getFile();
+        result.push(new Proxy(file, {
+          get(t, p) {
+            if (p === 'webkitRelativePath') return entryPath;
+            const v = Reflect.get(t, p);
+            return typeof v === 'function' ? v.bind(t) : v;
+          }
+        }));
+      } catch(e) {}
+    }
+  }
+}
+
+async function loadFromHandle(handle) {
+  S.vaultName = handle.name;
+  const files = [];
+  await _collectFiles(handle, handle.name, files);
+  if (!files.length) { showToast('No .md files found in vault'); return; }
+  await saveVaultHandle(handle);
+  await loadFiles(files);
+}
+
+// ── FOLDER PICKER ─────────────────────────────────────────────────────────────
+async function pickFolder() {
+  if ('showDirectoryPicker' in window) {
+    try {
+      const handle = await window.showDirectoryPicker({ mode: 'read' });
+      await loadFromHandle(handle);
+    } catch(e) {
+      if (e.name !== 'AbortError') document.getElementById('folderInput').click();
+    }
+  } else {
+    document.getElementById('folderInput').click();
+  }
+}
+
+// Fallback for browsers without showDirectoryPicker (Firefox etc.)
+document.getElementById('folderInput').addEventListener('change', async function(e) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  const first = files[0].webkitRelativePath || files[0].name;
+  S.vaultName = first.split('/')[0] || 'Vault';
+  await loadFiles(files);
+  this.value = '';
+});
+
+// (openSingleFile replaced by importFile above)
+
+// ── AUTO-RESUME LAST VAULT ────────────────────────────────────────────────────
+(async () => {
+  try {
+    const handle = await loadVaultHandle();
+    if (!handle) return;
+    const resumeBtn = document.getElementById('resumeBtn');
+    // Try silent permission first (works if user previously granted in same origin)
+    const perm = await handle.queryPermission({ mode: 'read' });
+    if (perm === 'granted') {
+      // Small delay so page fully renders before loading
+      setTimeout(() => loadFromHandle(handle), 120);
+    } else if (resumeBtn) {
+      // Show a prominent resume button on the landing page
+      resumeBtn.textContent = '↺ Resume "' + handle.name + '"';
+      resumeBtn.style.display = '';
+      resumeBtn.onclick = async () => {
+        const p = await handle.requestPermission({ mode: 'read' });
+        if (p === 'granted') loadFromHandle(handle);
+      };
+    }
+  } catch(e) {}
+})();
+
+async function loadFiles(fileList) {
+  document.getElementById('lt').textContent = 'Reading vault…';
+  document.getElementById('ld').textContent = 'Found ' + fileList.length + ' files';
+  document.getElementById('pf').style.width = '5%';
+  document.getElementById('loadingScreen').style.display = 'flex';
+  document.getElementById('landing').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
+
+  S.files = [];
+  let done = 0;
+  // load saved graph if present
+  const graphFile = fileList.find(f => {
+    const name = (f.webkitRelativePath||f.name).split('/').pop();
+    return name === 'vault-graph.json';
+  });
+  const _graphFilePromise = graphFile ? readFileText(graphFile, 5000).catch(()=>null) : Promise.resolve(null);
+
+  const mdFiles = fileList.filter(f => {
+    const rel = f.webkitRelativePath || f.name;
+    const parts = rel.split('/');
+    // skip if any path segment is in SKIP_DIRS
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (SKIP_DIRS.has(parts[i])) return false;
+      if (parts[i].startsWith('.')) return false;
+    }
+    const name = parts[parts.length - 1];
+    if (SKIP_FILES.has(name)) return false;
+    return name.endsWith('.md');
+  });
+
+  document.getElementById('ld').textContent = 'Reading ' + mdFiles.length + ' markdown files…';
+
+  let skipped = 0;
+  bgQueue = [];
+  const BATCH = 24;
+  for (let i = 0; i < mdFiles.length; i += BATCH) {
+    const batch = mdFiles.slice(i, i + BATCH);
+    await Promise.all(batch.map(async f => {
+      const rel        = f.webkitRelativePath || f.name;
+      const parts      = rel.split('/');
+      const filename   = parts[parts.length - 1];
+      const folderPath = parts.slice(1, -1).join('/');
+      try {
+        const text = await readFileText(f, 6000);
+        const meta = extractMeta(filename, folderPath, text, f.lastModified);
+        if (meta) S.files.push({ ...meta, content: text, file: f });
+      } catch(_) {
+        skipped++;
+        bgQueue.push({ f, filename, folderPath }); // queue for background retry
+      }
+    }));
+    done += batch.length;
+    document.getElementById('pf').style.width = Math.min(92, (done/mdFiles.length)*100) + '%';
+    document.getElementById('ld').textContent = `Read ${Math.min(done, mdFiles.length)} / ${mdFiles.length}…` + (skipped ? ` (${skipped} waiting on iCloud)` : '');
+    await tick();
+  }
+
+  S.files.sort((a,b) => a.path.localeCompare(b.path));
+  document.getElementById('pf').style.width = '100%';
+  await tick();
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  document.getElementById('vaultPill').textContent = '📁 ' + S.vaultName + ' (' + S.files.length + ' docs)';
+  document.getElementById('graphFab').style.display = 'none'; // replaced by topbar button
+  document.getElementById('graphTopBtn').style.display = '';
+  renderAll();
+  restoreNewFilesFromLS(); // re-inject user-created/imported files before graph restore
+  renderCards();           // re-render now that new files are in S.files
+  // Restore graph state now that S.files is fully populated
+  _graphFilePromise.then(t => { if (t) graphLoad(t); });
+  graphRestoreLs();
+  restoreViewState();      // re-apply last section/filter/sort/graph state
+
+  if (bgQueue.length) startBgDownload();
+}
+
+// ── BACKGROUND iCLOUD DOWNLOAD ───────────────────────────────────────────────
+async function startBgDownload() {
+  if (bgActive || !bgQueue.length) return;
+  bgActive = true;
+  showBgBadge(bgQueue.length);
+
+  const remaining = [...bgQueue];
+  bgQueue = [];
+  let loaded = 0, failed = 0;
+
+  // Process one at a time — generous timeout, staggered to let iCloud breathe
+  for (const { f, filename, folderPath } of remaining) {
+    let success = false;
+    for (let attempt = 0; attempt < 4 && !success; attempt++) {
+      await delay(attempt === 0 ? 3000 : 8000); // wait before retrying
+      try {
+        const text = await readFileText(f, 30000); // 30s — iCloud needs time
+        const meta = extractMeta(filename, folderPath, text, f.lastModified);
+        if (meta) {
+          S.files.push({ ...meta, content: text, file: f });
+          S.files.sort((a,b) => a.path.localeCompare(b.path));
+          loaded++;
+          success = true;
+          updateBgBadge(remaining.length - loaded - failed);
+          renderAll(); // live-update the dashboard as each file arrives
+        }
+      } catch(_) { /* still not ready, retry */ }
+    }
+    if (!success) failed++;
+  }
+
+  bgActive = false;
+  hideBgBadge(loaded, failed);
+  if (loaded) document.getElementById('vaultPill').textContent = '📁 ' + S.vaultName + ' (' + S.files.length + ' docs)';
+}
+
+function showBgBadge(n) {
+  let el = document.getElementById('bgBadge');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'bgBadge';
+    el.style.cssText = 'font-size:11px;padding:2px 9px;border-radius:14px;background:#fef3c7;border:1px solid #fbbf24;color:#b45309;white-space:nowrap;display:flex;align-items:center;gap:5px';
+    document.getElementById('statsPills').after(el);
+  }
+  el.innerHTML = '<span style="display:inline-block;animation:spin 1.2s linear infinite">⬇</span> <span id="bgCount">'+n+'</span> downloading from iCloud…';
+  if (!document.getElementById('bgSpinStyle')) {
+    const s = document.createElement('style');
+    s.id = 'bgSpinStyle';
+    s.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(s);
+  }
+}
+function updateBgBadge(remaining) {
+  const el = document.getElementById('bgCount');
+  if (el) el.textContent = remaining;
+}
+function hideBgBadge(loaded, failed) {
+  const el = document.getElementById('bgBadge');
+  if (!el) return;
+  if (loaded) {
+    el.style.background = '#d8f3dc'; el.style.borderColor = '#74c69d'; el.style.color = '#2d6a4f';
+    el.innerHTML = '✓ ' + loaded + ' iCloud file'+(loaded!==1?'s':'')+' loaded' + (failed ? ' · '+failed+' unavailable' : '');
+    setTimeout(() => el.remove(), 5000);
+  } else {
+    el.innerHTML = failed + ' file'+(failed!==1?'s':'')+' could not be downloaded from iCloud';
+    setTimeout(() => el.remove(), 8000);
+  }
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── GRAPH ENGINE ─────────────────────────────────────────────────────────────
+const G = {
+  nodes: new Map(),   // filename → {x, y}
+  edges: [],          // [{from, to, type}]  type:'link'|'parent'
+  selected: new Set(),
+  panX: 60, panY: 60, zoom: 0.9,
+  drag: null,         // {id, ox, oy, nx, ny}
+  conn: null,         // {fromId}
+  pan: false,
+  lmx: 0, lmy: 0,
+  phover: null,       // parent hover state
+  phovTimer: null,
+  phovDone: false,
+  selEdge: null,
+};
+
+const CCOLORS = {papers:'#2d6a4f',whitepaper:'#5b3fa8',business:'#b45309',writing:'#1565c0',other:'#9994a0',system:'#7e22ce'};
+const NODE_W = 178, NODE_H = 68;
+
+function toggleGraph() {
+  const ov = document.getElementById('graphOverlay');
+  if (ov.classList.contains('open')) {
+    graphAutoSaveLs(); // persist current view on every close
+    ov.classList.remove('open'); stopPhysics(); saveViewState(); return;
+  }
+  initGraph();
+  ov.classList.add('open');
+  afterGraphOpen();
+  saveViewState();
+}
+
+// Which filenames are currently visible on the canvas
+let G_visible = new Set();
+
+// ── HUB-CONNECT state ─────────────────────────────────────────────────────────
+let G_hubTarget   = null;  // nodeId of current hub proximity target
+let G_hubFolderT  = null;  // timestamp when folder became hub target
+let G_hubFolderRaf= null;  // raf id for folder progress ring
+
+// ── FOLDER NODE HELPERS ───────────────────────────────────────────────────────
+function isFolderNode(id)  { return typeof id === 'string' && id.startsWith('FOLDER:'); }
+function folderNodeLabel(id) {
+  const inner = id.slice(7); // strip 'FOLDER:'
+  // inner is either 'SECTION:secId' or a literal folder path
+  if (inner.startsWith('SECTION:')) {
+    const secId = inner.slice(8);
+    if (secId.startsWith('satb-')) return secId.slice(5); // company name
+    const labels = {all:'All Documents','rdf-core':'Core Papers',satb:'Shot Across the Bow',
+      cop:'Currency of Power',whitepapers:'White Papers',business:'Business',writing:'Writing',
+      remora:'REMORA',other:'Other'};
+    return labels[secId] || secId;
+  }
+  return inner.split('/').pop() || inner;
+}
+function folderNodeFiles(id) {
+  const inner = id.slice(7);
+  if (inner.startsWith('SECTION:')) {
+    const secId = inner.slice(8);
+    return S.files.filter(d => {
+      if (secId === 'all') return true;
+      if (secId.startsWith('satb-')) return d.sec === 'satb' && d.company === secId.slice(5);
+      return d.sec === secId || d.cat === secId;
+    });
+  }
+  // literal folderPath
+  return S.files.filter(d => d.folderPath === inner || (d.folderPath||'').startsWith(inner + '/'));
+}
+function folderNodeId(secId) { return 'FOLDER:SECTION:' + secId; }
+
+function initGraph(showAll) {
+  // if no card is explicitly focused, pick the highest-version doc from the current section
+  if (!S.focusFile && !showAll) {
+    const pool = S.section === 'all' ? S.files : S.files.filter(d => d.sec === S.section || d.cat === S.section);
+    if (pool.length) {
+      const sorted = [...pool].sort((a,b)=>{
+        const [am,an]=parseVer(a.version),[bm,bn]=parseVer(b.version);
+        return bm-am||bn-an;
+      });
+      S.focusFile = sorted[0];
+    }
+  }
+
+  const focus = S.focusFile;
+  G_visible = new Set();
+
+  if (!showAll && focus) {
+    // Default view: file + its containing folder + siblings in same folder
+    G_visible.add(focus.filename);
+
+    const siblings = focus.folderPath
+      ? S.files.filter(f => f.folderPath === focus.folderPath && f.filename !== focus.filename)
+      : [];
+    const folderId = focus.folderPath ? 'FOLDER:' + focus.folderPath : null;
+
+    if (folderId) {
+      G_visible.add(folderId);
+      siblings.forEach(f => G_visible.add(f.filename));
+    } else {
+      // No folder — fall back to edge-connected neighbours
+      G.edges.forEach(e => {
+        if (e.from === focus.filename) G_visible.add(e.to);
+        if (e.to   === focus.filename) G_visible.add(e.from);
+      });
+    }
+
+    // Place folder in center, focus file slightly above, siblings in a ring
+    const cx = 560, cy = 340;
+    if (folderId) placeNode(folderId, cx, cy);
+    placeNode(focus.filename, cx, cy - 220);
+    const allFiles = [focus.filename, ...siblings.map(f => f.filename)];
+    siblings.forEach((f, i) => {
+      const a = ((i + 1) / Math.max(allFiles.length, 1)) * Math.PI * 2 - Math.PI / 2;
+      placeNode(f.filename, cx + Math.cos(a) * 260, cy + Math.sin(a) * 200);
+    });
+
+    document.getElementById('graphShowAllBtn').style.display = '';
+  } else {
+    // full graph — place everything
+    const bycat = {};
+    S.files.forEach(f => { (bycat[f.cat]=bycat[f.cat]||[]).push(f); });
+    const cats = Object.keys(bycat);
+    cats.forEach((cat, ci) => {
+      const cx = 1100 + Math.cos(ci/cats.length*Math.PI*2)*700;
+      const cy = 700  + Math.sin(ci/cats.length*Math.PI*2)*450;
+      bycat[cat].forEach((f, i) => {
+        const a = (i/bycat[cat].length)*Math.PI*2;
+        const r = 90 + Math.min(i,14)*20;
+        placeNode(f.filename, cx+Math.cos(a)*r, cy+Math.sin(a)*r);
+        G_visible.add(f.filename);
+      });
+    });
+    document.getElementById('graphShowAllBtn').style.display = 'none';
+  }
+
+  updateGraphCount();
+  setupGraphEvents();
+  renderGraph();
+  if (!showAll && focus) centerOnNode(focus.filename);
+}
+
+function placeNode(filename, x, y) {
+  if (!G.nodes.has(filename)) G.nodes.set(filename, {x, y});
+}
+
+function addNodeToCanvas(filename) {
+  if (G_visible.has(filename)) return;
+  // place near center of current view
+  const cx = (-G.panX + window.innerWidth/2) / G.zoom;
+  const cy = (-G.panY + window.innerHeight/2) / G.zoom;
+  placeNode(filename, cx + (Math.random()-0.5)*200, cy + (Math.random()-0.5)*200);
+  G_visible.add(filename);
+  updateGraphCount();
+  renderGraph();
+}
+
+function graphShowAll() { initGraph(true); }
+
+function centerOnNode(filename) {
+  const pos = G.nodes.get(filename);
+  if (!pos) return;
+  const canvas = document.getElementById('graphCanvas');
+  G.panX = canvas.clientWidth/2  - (pos.x + NODE_W/2) * G.zoom;
+  G.panY = canvas.clientHeight/2 - (pos.y + NODE_H/2) * G.zoom;
+  applyTransform();
+}
+
+function updateGraphCount() {
+  document.getElementById('graphNodeCount').textContent =
+    G_visible.size + ' node'+(G_visible.size!==1?'s':'')+' · '+G.edges.length+' connection'+(G.edges.length!==1?'s':'');
+}
+
+// ── CARD SINGLE-CLICK SELECTION ──────────────────────────────────────────────
+function selectCard(docId) {
+  // clear previous
+  document.querySelectorAll('.card.card-focused').forEach(c => c.classList.remove('card-focused'));
+  const doc = S.files.find(f => f.id === docId);
+  if (!doc) { S.focusFile = null; updateFab(); return; }
+  if (S.focusFile?.id === docId) { S.focusFile = null; updateFab(); return; } // toggle off
+  S.focusFile = doc;
+  // highlight the card
+  const el = document.querySelector(`.card[data-docid="${docId}"]`);
+  if (el) el.classList.add('card-focused');
+  updateFab();
+}
+
+function updateFab() {
+  const fab = document.getElementById('graphFab');
+  const topBtn = document.getElementById('graphTopBtn');
+  if (S.focusFile) {
+    fab.classList.add('has-focus');
+  } else {
+    fab.classList.remove('has-focus');
+  }
+  // Top bar button always reads "⬡ Web View" — focus state is for the fab only
+  if (topBtn) { topBtn.textContent = '⬡ Web View'; topBtn.style.color = ''; topBtn.style.fontWeight = ''; }
+}
+
+// ── GRAPH NODE SEARCH ────────────────────────────────────────────────────────
+function gsearchUpdate(q) {
+  const res = document.getElementById('gsearchResults');
+  if (!q.trim()) { res.innerHTML = '<div class="gsearch-none">Type to search files…</div>'; return; }
+  const matches = S.files.filter(f =>
+    !G_visible.has(f.filename) &&
+    (f.title.toLowerCase().includes(q.toLowerCase()) || f.filename.toLowerCase().includes(q.toLowerCase()))
+  ).slice(0, 8);
+  if (!matches.length) { res.innerHTML = '<div class="gsearch-none">No matches not already on canvas</div>'; return; }
+  res.innerHTML = matches.map(f =>
+    '<div class="gsearch-item" onclick="gsearchAdd(\''+f.filename.replace(/'/g,"\\'")+'\')">'
+    +'<span class="gsearch-dot" style="background:'+(CCOLORS[f.cat]||'#999')+'"></span>'
+    +x(f.title.slice(0,40))+(f.version?'<span class="vbadge" style="font-size:8px;margin-left:4px">'+x(f.version)+'</span>':'')
+    +'</div>'
+  ).join('');
+}
+
+function gsearchAdd(filename) {
+  addNodeToCanvas(filename);
+  document.getElementById('gsearchInput').value = '';
+  document.getElementById('gsearchResults').innerHTML = '<div class="gsearch-none">Added! Search to add more…</div>';
+  showToast('Added to canvas');
+}
+
+// ── SIDEBAR FOLDER EXPAND ────────────────────────────────────────────────────
+// Augment renderSidebar to add double-click expand on section items
+const _origRenderSidebar = renderSidebar;
+function renderSidebar() {
+  _origRenderSidebar();
+  // attach dblclick to all nav items to expand folder
+  document.querySelectorAll('.ni').forEach(el => {
+    el.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      const id = el.getAttribute('onclick')?.match(/go\('([^']+)'\)/)?.[1];
+      if (id) toggleFolderExpand(id, el);
+    });
+  });
+}
+
+const expandedFolders = new Set();
+const expandedSections = new Set();     // which section nav-items have their folder tree open
+const expandedFolderPaths = new Set();  // which subfolder paths are expanded within a tree
+function toggleFolderExpand(sectionId, navEl) {
+  const dropId = 'drop-' + sectionId;
+  let drop = document.getElementById(dropId);
+
+  if (drop) {
+    drop.classList.toggle('open');
+    expandedFolders.has(sectionId) ? expandedFolders.delete(sectionId) : expandedFolders.add(sectionId);
+    return;
+  }
+
+  // build the dropdown
+  const sectionDocs = S.files.filter(d => {
+    if (sectionId.startsWith('satb-')) return d.sec==='satb' && d.company===sectionId.slice(5);
+    if (sectionId==='satb') return d.sec==='satb';
+    return d.sec===sectionId || d.cat===sectionId;
+  }).sort((a,b) => { const [am,an]=parseVer(a.version),[bm,bn]=parseVer(b.version); return bm-am||bn-an||a.title.localeCompare(b.title); });
+
+  drop = document.createElement('div');
+  drop.id = dropId;
+  drop.className = 'ni-folder-drop open';
+
+  if (sectionDocs.length) {
+    drop.innerHTML = '<div class="ni-drag-hint">Drag into graph →</div>' +
+      sectionDocs.map(d =>
+        '<div class="ni-folder-item" draggable="true" data-docid="'+d.id+'" onclick="selectCard(\''+d.id+'\')" ondblclick="openEditor(\''+d.id+'\')">'
+        +'<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+x(d.title.slice(0,36))+'</span>'
+        +(d.version?'<span class="vbadge" style="font-size:8px;flex-shrink:0">'+x(d.version)+'</span>':'')
+        +'</div>'
+      ).join('');
+
+    // wire drag events
+    drop.querySelectorAll('[draggable]').forEach(el => {
+      el.addEventListener('dragstart', ev => {
+        ev.dataTransfer.setData('text/plain', el.dataset.docid);
+        ev.dataTransfer.effectAllowed = 'copy';
+      });
+    });
+  } else {
+    drop.innerHTML = '<div class="ni-drag-hint">No files in this section</div>';
+  }
+
+  navEl.insertAdjacentElement('afterend', drop);
+  expandedFolders.add(sectionId);
+}
+
+// ── DRAG FILES INTO GRAPH CANVAS ─────────────────────────────────────────────
+function setupGraphDrop() {
+  const canvas = document.getElementById('graphCanvas');
+  canvas.addEventListener('dragover', e => { e.preventDefault(); canvas.classList.add('drag-over'); });
+  canvas.addEventListener('dragleave', () => canvas.classList.remove('drag-over'));
+  canvas.addEventListener('drop', e => {
+    e.preventDefault();
+    canvas.classList.remove('drag-over');
+    const payload = e.dataTransfer.getData('text/plain');
+    const rect = canvas.getBoundingClientRect();
+    const wx = (e.clientX - rect.left - G.panX) / G.zoom;
+    const wy = (e.clientY - rect.top  - G.panY) / G.zoom;
+
+    if (payload.startsWith('GSECTION:')) {
+      // ── section folder node drop ──────────────────────────────────
+      const secId = payload.slice(9);
+      // handle real folder paths (prefixed with __fp__)
+      if (secId.startsWith('__fp__')) {
+        const folderPath = secId.slice(6);
+        const nodeId = 'FOLDER:' + folderPath;
+        if (!G.nodes.has(nodeId)) G.nodes.set(nodeId, { x: wx - 105, y: wy - 40,
+          _label: folderPath.split('/').pop(), _isPathFolder: true, _path: folderPath });
+        G_visible.add(nodeId);
+        updateGraphCount(); renderGraph();
+        showToast('📁 "' + folderPath.split('/').pop() + '" folder added to graph');
+        return;
+      }
+      const nodeId = folderNodeId(secId);
+      if (!G.nodes.has(nodeId)) G.nodes.set(nodeId, { x: wx - 105, y: wy - 40 });
+      G_visible.add(nodeId);
+      updateGraphCount();
+      renderGraph();
+      showToast('📁 "' + folderNodeLabel(nodeId) + '" folder added to graph');
+      return;
+    }
+
+    // ── file node drop ────────────────────────────────────────────
+    const doc = S.files.find(f => f.id === payload);
+    if (!doc) return;
+
+    // ensure graph is open
+    const ov = document.getElementById('graphOverlay');
+    if (!ov.classList.contains('open')) {
+      S.focusFile = doc;
+      initGraph();
+      ov.classList.add('open');
+    }
+
+    G.nodes.set(doc.filename, { x: wx - NODE_W/2, y: wy - NODE_H/2 });
+    G_visible.add(doc.filename);
+    updateGraphCount();
+    renderGraph();
+    showToast('"'+doc.title.slice(0,30)+'" added to graph');
+  });
+}
+
+// Also make dashboard cards draggable into graph
+function makeDashboardCardsDraggable() {
+  document.getElementById('cards').addEventListener('dragstart', e => {
+    const card = e.target.closest('[data-docid]');
+    if (!card) return;
+    e.dataTransfer.setData('text/plain', card.dataset.docid);
+    e.dataTransfer.effectAllowed = 'copy';
+    card.classList.add('card-dragging');
+  });
+  document.getElementById('cards').addEventListener('dragend', e => {
+    e.target.closest('[data-docid]')?.classList.remove('card-dragging');
+  });
+}
+
+function renderGraph() {
+  const world = document.getElementById('graphWorld');
+  const svg   = document.getElementById('graphSvg');
+  // remove old nodes (keep svg)
+  [...world.children].forEach(c => { if (c !== svg) c.remove(); });
+  svg.innerHTML = '';
+
+  // temp line
+  const tl = makeSvgEl('line');
+  tl.id = 'gtl'; tl.setAttribute('display','none');
+  tl.setAttribute('stroke','var(--accent)'); tl.setAttribute('stroke-width','1.5');
+  tl.setAttribute('stroke-dasharray','6,3'); svg.appendChild(tl);
+
+  // auto subfolder edges between visible folder nodes
+  const visFolders = [...G_visible].filter(id => isFolderNode(id));
+  for (const aid of visFolders) {
+    const aPath = aid.startsWith('FOLDER:') ? aid.slice(7) : '';
+    for (const bid of visFolders) {
+      if (bid <= aid) continue; // avoid duplicates
+      const bPath = bid.startsWith('FOLDER:') ? bid.slice(7) : '';
+      // check direct parent-child (no '/' between them after prefix)
+      const aIsParent = bPath.startsWith(aPath + '/') && bPath.slice(aPath.length+1).indexOf('/') === -1;
+      const bIsParent = aPath.startsWith(bPath + '/') && aPath.slice(bPath.length+1).indexOf('/') === -1;
+      if (!aIsParent && !bIsParent) continue;
+      const parentId = aIsParent ? aid : bid;
+      const childId  = aIsParent ? bid : aid;
+      const fp = G.nodes.get(parentId), tp = G.nodes.get(childId);
+      if (!fp||!tp) continue;
+      const line = makeSvgEl('line');
+      line.className.baseVal = 'gedge-subfolder';
+      line.dataset.sfParent = parentId;
+      line.dataset.sfChild  = childId;
+      posLine(line, fp, tp, parentId, childId);
+      svg.appendChild(line);
+    }
+  }
+
+  // user-defined edges — only between visible nodes
+  G.edges.forEach((e, i) => {
+    if (!G_visible.has(e.from) || !G_visible.has(e.to)) return;
+    const fp = G.nodes.get(e.from), tp = G.nodes.get(e.to);
+    if (!fp||!tp) return;
+
+    // Visible edge — hand-drawn (link) edges get green dashed; structural (parent) keep type color
+    const line = makeSvgEl('line');
+    const fromF = isFolderNode(e.from), toF = isFolderNode(e.to);
+    const isManual = e.type !== 'parent';
+    const typeClass = isManual ? 'gedge-manual'
+      : (fromF && toF ? 'gedge-ff' : (fromF || toF ? 'gedge-xf' : 'gedge-xx'));
+    line.className.baseVal = 'gedge ' + typeClass + (e.type==='parent'?' gparent':'') + (G.selEdge===i?' gsel-edge':'');
+    line.dataset.ei = i;
+    line.dataset.efrom = e.from;
+    line.dataset.eto = e.to;
+    posLine(line, fp, tp, e.from, e.to);
+    line.style.pointerEvents = 'none'; // hit area handles events
+    svg.appendChild(line);
+
+    // Wide invisible hit area — transparent keyword doesn't fire pointer events in all browsers;
+    // use stroke-opacity near-zero with a real color so the hit zone is always active
+    const hit = makeSvgEl('line');
+    posLine(hit, fp, tp, e.from, e.to);
+    hit.setAttribute('stroke', '#888888');
+    hit.setAttribute('stroke-opacity', '0.001');
+    hit.setAttribute('stroke-width', '24');
+    hit.setAttribute('fill', 'none');
+    hit.style.cursor = 'pointer';
+    hit.style.pointerEvents = 'stroke';
+    hit.dataset.ei = i;
+    hit.addEventListener('click', ev => { ev.stopPropagation(); pickEdge(i); });
+    hit.addEventListener('contextmenu', ev => { ev.preventDefault(); ev.stopPropagation(); showEdgeCtxMenu(ev.clientX, ev.clientY, i); });
+    svg.appendChild(hit);
+  });
+
+  // nodes — only visible
+  for (const [filename, pos] of G.nodes) {
+    if (!G_visible.has(filename)) continue;
+    const doc = S.files.find(f => f.filename === filename);
+    if (!doc) continue;
+    const el = document.createElement('div');
+    el.className = 'gnode' + (G.selected.has(filename)?' gsel':'');
+    el.dataset.gid = filename;
+    el.style.left = pos.x + 'px';
+    el.style.top  = pos.y + 'px';
+    el.innerHTML =
+      '<div class="gnode-stripe" style="background:'+( CCOLORS[doc.cat]||'#999')+'"></div>'+
+      '<div class="gnode-body">'+
+        '<div class="gnode-title">'+x(doc.title.slice(0,55))+'</div>'+
+        '<div class="gnode-meta">'+
+          (doc.version?'<span class="vbadge" style="font-size:8px">'+x(doc.version)+'</span>':'')+
+          '<span class="gnode-wc">'+doc.words.toLocaleString()+'w</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="gnode-handle" title="Drag to connect">⬤</div>';
+
+    // body = drag / click-to-select
+    el.querySelector('.gnode-body').addEventListener('mousedown', e => {
+      if (e.shiftKey) { toggleSel(filename, el); return; }
+      e.stopPropagation();
+      G.drag = { id: filename, ox: e.clientX, oy: e.clientY, nx: pos.x, ny: pos.y, moved: false };
+    });
+    // double-click = open editor
+    el.addEventListener('dblclick', () => {
+      toggleGraph();
+      setTimeout(() => openEditor(S.files.find(f=>f.filename===filename)?.id), 80);
+    });
+    // right-click = context menu
+    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); showNodeCtxMenu(e.clientX, e.clientY, filename); });
+    // handle = connect
+    el.querySelector('.gnode-handle').addEventListener('mousedown', e => {
+      e.stopPropagation();
+      startConn(e, filename);
+    });
+    world.appendChild(el);
+  }
+
+  // ── FOLDER NODES ───────────────────────────────────────────────────
+  for (const [nodeId, pos] of G.nodes) {
+    if (!G_visible.has(nodeId) || !isFolderNode(nodeId)) continue;
+    const label    = folderNodeLabel(nodeId);
+    const files    = folderNodeFiles(nodeId);
+    const expanded = !!pos._expanded;
+    const el = document.createElement('div');
+    el.className = 'gfolder' + (G.selected.has(nodeId)?' gsel':'') + (expanded?' gfolder-exp':'');
+    el.dataset.gid = nodeId;
+    el.style.left = pos.x + 'px';
+    el.style.top  = pos.y + 'px';
+    el.innerHTML =
+      '<div class="gfolder-head">'+
+        '<span class="gfolder-icon">📁</span>'+
+        '<span class="gfolder-name">'+x(label)+'</span>'+
+        '<span class="gfolder-cnt">'+files.length+'</span>'+
+      '</div>'+
+      '<div class="gfolder-expand">'+( expanded ? '▾ collapse' : '▸ expand files' )+'</div>'+
+      '<div class="gfolder-handle" title="Drag to connect">⬤</div>';
+
+    // drag body
+    el.querySelector('.gfolder-head').addEventListener('mousedown', e => {
+      if (e.shiftKey) { toggleSel(nodeId, el); return; }
+      e.stopPropagation();
+      G.drag = { id: nodeId, ox: e.clientX, oy: e.clientY, nx: pos.x, ny: pos.y, moved: false };
+    });
+    // double-click expand/collapse
+    el.addEventListener('dblclick', ev => { ev.stopPropagation(); toggleFolderGraphExpand(nodeId); });
+    // right-click = context menu
+    el.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); showNodeCtxMenu(e.clientX, e.clientY, nodeId); });
+    // connect handle
+    el.querySelector('.gfolder-handle').addEventListener('mousedown', e => {
+      e.stopPropagation(); startConn(e, nodeId);
+    });
+    world.appendChild(el);
+  }
+
+  applyTransform();
+}
+
+// ── FOLDER EXPAND/COLLAPSE ────────────────────────────────────────────────────
+
+// Returns the immediate children to show when expanding a folder node.
+// Returns sub-folder nodes when they exist, otherwise file nodes.
+// This gives hierarchical expansion: SATB → Companies → Files; Section → Subfolders → Files.
+function getFolderSubItems(nodeId) {
+  const inner = nodeId.slice(7); // strip 'FOLDER:'
+
+  if (inner.startsWith('SECTION:')) {
+    const secId = inner.slice(8);
+
+    // SATB top level → expand to company sub-folder nodes
+    if (secId === 'satb') {
+      const cos = [...new Set(S.files.filter(d=>d.sec==='satb'&&d.company).map(d=>d.company))].sort();
+      if (cos.length) return cos.map(co => ({ id: 'FOLDER:SECTION:satb-'+co, isFolder: true }));
+    }
+
+    // Any section with filesystem subfolders → show subfolder nodes + root-level files
+    const treeInfo = getSectionFolderTree(secId);
+    if (treeInfo) {
+      const names = Object.keys(treeInfo.tree).sort();
+      const folderItems = names.map(name => {
+        const path = treeInfo.rootPath ? treeInfo.rootPath + '/' + name : name;
+        return { id: 'FOLDER:' + path, isFolder: true };
+      });
+      // also include files sitting directly at the root level (not inside sub-folders)
+      const rootFiles = treeInfo.rootPath
+        ? S.files.filter(d => d.folderPath === treeInfo.rootPath)
+        : [];
+      return [...folderItems, ...rootFiles.map(d => ({ id: d.filename, isFolder: false }))];
+    }
+
+    // No sub-structure — expand directly to files
+    return folderNodeFiles(nodeId).map(d => ({ id: d.filename, isFolder: false }));
+  }
+
+  // Filesystem folder path — check for immediate sub-folders + direct files
+  const directFiles = S.files.filter(d => d.folderPath === inner);
+  const subFolderNames = [...new Set(
+    S.files
+      .filter(d => (d.folderPath||'').startsWith(inner + '/'))
+      .map(d => d.folderPath.slice(inner.length + 1).split('/')[0])
+  )].filter(Boolean).sort();
+
+  // Always show sub-folders first, then files directly in this folder
+  const folderItems = subFolderNames.map(name => ({ id: 'FOLDER:' + inner + '/' + name, isFolder: true }));
+  const fileItems   = directFiles.map(d => ({ id: d.filename, isFolder: false }));
+  return [...folderItems, ...fileItems];
+}
+
+function toggleFolderGraphExpand(nodeId) {
+  const pos = G.nodes.get(nodeId);
+  if (!pos) return;
+
+  if (pos._expanded) {
+    // collapse — remove children placed by this expand
+    const expandedItems = pos._expandedFiles || [];
+    expandedItems.forEach(fn => {
+      G_visible.delete(fn);
+      G.edges = G.edges.filter(e => !(e.from===nodeId&&e.to===fn&&e.type==='parent'));
+    });
+    pos._expanded = false;
+    pos._expandedFiles = [];
+  } else {
+    // expand — hierarchical: sub-folders first, files only for leaf nodes
+    const subItems = getFolderSubItems(nodeId);
+    const count = subItems.length;
+    const r = Math.max(300, count * 45) * spreadMul;
+    const expanded = [];
+    subItems.forEach((item, i) => {
+      const itemId = item.id;
+      const angle = (i / Math.max(count, 1)) * Math.PI * 2 - Math.PI / 2;
+      if (!G.nodes.has(itemId)) {
+        G.nodes.set(itemId, { x: pos.x + Math.cos(angle)*r, y: pos.y + Math.sin(angle)*r });
+        vel.set(itemId, { vx: 0, vy: 0 });
+      }
+      G_visible.add(itemId);
+      expanded.push(itemId);
+      if (!G.edges.some(e=>(e.from===nodeId&&e.to===itemId)||(e.from===itemId&&e.to===nodeId))) {
+        G.edges.push({ from: nodeId, to: itemId, type: 'parent' });
+      }
+    });
+    pos._expanded = true;
+    pos._expandedFiles = expanded;
+    // only shake file nodes — folder nodes render differently
+    setTimeout(() => expanded.forEach(fn => {
+      if (!isFolderNode(fn)) triggerNodeClass(fn, 'node-shake');
+    }), 80);
+  }
+  updateGraphCount();
+  renderGraph();
+}
+
+const FOLDER_W = 210, FOLDER_H = 65;
+function nodeCenter(id, pos) {
+  const isF = isFolderNode(id);
+  return { cx: pos.x + (isF ? FOLDER_W/2 : NODE_W/2), cy: pos.y + (isF ? FOLDER_H/2 : NODE_H/2) };
+}
+function posLine(line, fp, tp, fromId, toId) {
+  const f = nodeCenter(fromId||'', fp), t = nodeCenter(toId||'', tp);
+  line.setAttribute('x1', f.cx); line.setAttribute('y1', f.cy);
+  line.setAttribute('x2', t.cx); line.setAttribute('y2', t.cy);
+}
+
+function makeSvgEl(tag) { return document.createElementNS('http://www.w3.org/2000/svg', tag); }
+
+function applyTransform() {
+  document.getElementById('graphWorld').style.transform =
+    `translate(${G.panX}px,${G.panY}px) scale(${G.zoom})`;
+}
+
+function toggleSel(id, el) {
+  G.selected.has(id) ? G.selected.delete(id) : G.selected.add(id);
+  el.classList.toggle('gsel', G.selected.has(id));
+}
+
+// ── CONNECT ──────────────────────────────────────────────────────────────────
+function startConn(e, fromId) {
+  const fp = G.nodes.get(fromId);
+  const tl = document.getElementById('gtl');
+  const x1 = fp.x + NODE_W, y1 = fp.y + NODE_H/2;
+  tl.setAttribute('x1',x1); tl.setAttribute('y1',y1);
+  tl.setAttribute('x2',x1); tl.setAttribute('y2',y1);
+  tl.setAttribute('display','');
+  G.conn = { fromId };
+}
+
+function endConn(e) {
+  const tl = document.getElementById('gtl');
+  tl.setAttribute('display','none');
+  clearPhover();
+
+  const el = document.elementFromPoint(e.clientX, e.clientY);
+  const node = el?.closest('[data-gid]');
+  const toId = node?.dataset?.gid;
+
+  if (toId && toId !== G.conn.fromId) {
+    const type = G.phovDone ? 'parent' : 'link';
+    G.phovDone = false;
+    const froms = (G.selected.size > 1 && G.selected.has(G.conn.fromId))
+      ? [...G.selected].filter(id => id !== toId)
+      : [G.conn.fromId];
+    froms.forEach(fid => {
+      const exists = G.edges.some(e=>(e.from===fid&&e.to===toId)||(e.from===toId&&e.to===fid));
+      if (exists) {
+        G.edges = G.edges.filter(e=>!((e.from===fid&&e.to===toId)||(e.from===toId&&e.to===fid)));
+        animateDisconnect(fid, toId);
+      } else {
+        G.edges.push({from:fid, to:toId, type});
+        animateConnect(fid, toId);
+      }
+    });
+    G.selected.clear();
+    document.getElementById('graphNodeCount').textContent = G.nodes.size+' nodes · '+G.edges.length+' connections';
+    scheduleGraphAutoSave();
+    renderGraph();
+  }
+  G.conn = null;
+}
+
+// ── HUB TARGET HELPERS ───────────────────────────────────────────────────────
+function clearHubTarget() {
+  if (G_hubFolderRaf) { cancelAnimationFrame(G_hubFolderRaf); G_hubFolderRaf = null; }
+  G_hubFolderT = null;
+  document.querySelectorAll('.hub-target,.hub-selected').forEach(el => {
+    el.classList.remove('hub-target','hub-selected');
+    el.querySelector('.gfolder-ring')?.remove();
+  });
+  G_hubTarget = null;
+}
+
+function startFolderHoldRing(nodeId) {
+  // draw an SVG progress ring on the folder node that fills over 2s
+  const el = document.querySelector(`[data-gid="${CSS.escape(nodeId)}"]`);
+  if (!el) return;
+  let ring = el.querySelector('.gfolder-ring');
+  if (!ring) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns,'svg');
+    svg.setAttribute('width','36'); svg.setAttribute('height','36');
+    svg.className = 'gfolder-ring';
+    svg.style.cssText = 'position:absolute;top:-18px;right:-18px;pointer-events:none';
+    const bg = document.createElementNS(ns,'circle');
+    bg.setAttribute('cx','18'); bg.setAttribute('cy','18'); bg.setAttribute('r','14');
+    bg.setAttribute('fill','none'); bg.setAttribute('stroke','rgba(245,158,11,.2)'); bg.setAttribute('stroke-width','3');
+    const arc = document.createElementNS(ns,'circle');
+    arc.setAttribute('cx','18'); arc.setAttribute('cy','18'); arc.setAttribute('r','14');
+    arc.setAttribute('fill','none'); arc.setAttribute('stroke','#f59e0b'); arc.setAttribute('stroke-width','3');
+    arc.setAttribute('stroke-dasharray','88'); arc.setAttribute('stroke-dashoffset','88');
+    arc.setAttribute('transform','rotate(-90 18 18)');
+    arc.id = 'gfhr_arc';
+    svg.appendChild(bg); svg.appendChild(arc);
+    el.style.position = 'absolute'; // ensure
+    el.appendChild(svg);
+    ring = svg;
+  }
+  const arc = ring.querySelector('#gfhr_arc');
+  const start = Date.now();
+  const HOLD = 2000;
+  function tick() {
+    const frac = Math.min(1, (Date.now() - start) / HOLD);
+    if (arc) arc.setAttribute('stroke-dashoffset', 88 * (1 - frac));
+    if (frac < 1) G_hubFolderRaf = requestAnimationFrame(tick);
+    else ring.querySelector('#gfhr_arc')?.setAttribute('stroke','#22c55e');
+  }
+  G_hubFolderRaf = requestAnimationFrame(tick);
+}
+
+// ── NODE ANIMATIONS ──────────────────────────────────────────────────────────
+function gNodeEl(fn) {
+  return document.querySelector('.gnode[data-gid="'+CSS.escape(fn)+'"]');
+}
+function gNeighbors(fn) {
+  const s = new Set();
+  G.edges.forEach(e => {
+    if (e.from === fn) s.add(e.to);
+    if (e.to   === fn) s.add(e.from);
+  });
+  return s;
+}
+function triggerNodeClass(fn, cls, dur) {
+  const el = gNodeEl(fn);
+  if (!el) return;
+  el.classList.remove('node-shake','node-spring','node-fade');
+  void el.offsetWidth; // force reflow to restart
+  el.classList.add(cls);
+  el.addEventListener('animationend', () => el.classList.remove(cls), { once: true });
+}
+
+function animateConnect(fromId, toId) {
+  // shake the two endpoints plus every node already in their neighborhoods
+  const toShake = new Set([fromId, toId]);
+  gNeighbors(fromId).forEach(n => toShake.add(n));
+  gNeighbors(toId).forEach(n => toShake.add(n));
+  toShake.forEach(fn => triggerNodeClass(fn, 'node-shake'));
+}
+
+function animateDisconnect(fromId, toId) {
+  [fromId, toId].forEach(fn => {
+    const stillConnected = G.edges.some(e => e.from === fn || e.to === fn);
+    if (stillConnected) {
+      triggerNodeClass(fn, 'node-spring');
+    } else {
+      // no edges left — fade out then remove from canvas
+      const el = gNodeEl(fn);
+      if (el) {
+        el.classList.remove('node-shake','node-spring');
+        void el.offsetWidth;
+        el.classList.add('node-fade');
+        setTimeout(() => {
+          G_visible.delete(fn);
+          renderGraph();
+        }, 580);
+      }
+    }
+  });
+}
+
+// ── PARENT HOVER ─────────────────────────────────────────────────────────────
+function startPhover(toId, toEl) {
+  toEl.classList.add('ghover');
+  const ring = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  ring.setAttribute('width','20'); ring.setAttribute('height','20');
+  ring.style.cssText = 'position:absolute;top:-10px;right:-10px;pointer-events:none';
+  const c = document.createElementNS('http://www.w3.org/2000/svg','circle');
+  c.setAttribute('cx','10'); c.setAttribute('cy','10'); c.setAttribute('r','7');
+  c.setAttribute('fill','none'); c.setAttribute('stroke','#2d6a4f');
+  c.setAttribute('stroke-width','3'); c.setAttribute('stroke-dasharray','44');
+  c.setAttribute('stroke-dashoffset','44'); c.className.baseVal = 'pring-anim';
+  ring.appendChild(c); toEl.appendChild(ring);
+  G.phover = {id:toId, el:toEl, ring};
+  G.phovTimer = setTimeout(() => { G.phovDone = true; toEl.classList.remove('ghover'); toEl.classList.add('gsel'); }, 2000);
+}
+
+function clearPhover() {
+  if (G.phovTimer) { clearTimeout(G.phovTimer); G.phovTimer = null; }
+  if (G.phover) { G.phover.el?.classList.remove('ghover','gsel'); G.phover.ring?.remove(); G.phover = null; }
+}
+
+// ── EVENTS ───────────────────────────────────────────────────────────────────
+function setupGraphEvents() {
+  const canvas = document.getElementById('graphCanvas');
+  if (canvas.dataset.evts) return; // only bind once
+  canvas.dataset.evts = '1';
+
+  canvas.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    // Right-click on a node → node context menu (node fires its own handler)
+    if (e.target.closest('[data-gid]')) return;
+    // Right-click on empty canvas → create menu
+    const rect = canvas.getBoundingClientRect();
+    const wx = Math.round((e.clientX - rect.left - G.panX) / G.zoom);
+    const wy = Math.round((e.clientY - rect.top  - G.panY) / G.zoom);
+    showCtxMenu(e.clientX, e.clientY, [
+      { icon: '✦', label: 'New file here',
+        action: () => {
+          hideCtxMenu();
+          _createFileOnCanvas(wx, wy);
+        }
+      },
+    ]);
+  });
+  canvas.addEventListener('mousedown', e => {
+    const onNode = e.target.closest('[data-gid]');
+    const onHandle = e.target.classList.contains('gnode-handle');
+    if (!onNode && !onHandle && !G.conn) {
+      G.pan = true; G.lmx = e.clientX; G.lmy = e.clientY;
+      canvas.style.cursor = 'grabbing';
+    }
+  });
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+
+    if (G.drag) {
+      const dx = (e.clientX - G.drag.ox) / G.zoom;
+      const dy = (e.clientY - G.drag.oy) / G.zoom;
+      if (Math.abs(e.clientX - G.drag.ox) > 4 || Math.abs(e.clientY - G.drag.oy) > 4) G.drag.moved = true;
+
+      // ── group drag: move all selected nodes together ──────────────
+      const isGroupDrag = G.selected.size >= 2 && G.selected.has(G.drag.id);
+      if (isGroupDrag) {
+        G.selected.forEach(sid => {
+          if (!G.drag._origPos) G.drag._origPos = {};
+          const orig = G.drag._origPos[sid] || (G.drag._origPos[sid] = {...G.nodes.get(sid)});
+          const p = G.nodes.get(sid);
+          if (p) { p.x = orig.x + dx; p.y = orig.y + dy; }
+          const el2 = document.querySelector(`[data-gid="${CSS.escape(sid)}"]`);
+          if (el2) { const p2 = G.nodes.get(sid); el2.style.left=p2.x+'px'; el2.style.top=p2.y+'px'; }
+        });
+        // ── hub-target proximity detection ────────────────────────
+        const draggedEl = document.querySelector(`[data-gid="${CSS.escape(G.drag.id)}"]`);
+        if (draggedEl) {
+          const dragR = draggedEl.getBoundingClientRect();
+          const dragCx = dragR.left + dragR.width/2, dragCy = dragR.top + dragR.height/2;
+          let nearId = null, nearDist = 90; // px threshold
+          document.querySelectorAll('[data-gid]').forEach(el2 => {
+            if (G.selected.has(el2.dataset.gid)) return;
+            const r = el2.getBoundingClientRect();
+            const cx = r.left + r.width/2, cy = r.top + r.height/2;
+            const d = Math.hypot(cx - dragCx, cy - dragCy);
+            if (d < nearDist) { nearDist = d; nearId = el2.dataset.gid; }
+          });
+          // update hub visual state
+          if (nearId !== G_hubTarget) {
+            clearHubTarget();
+            G_hubTarget = nearId;
+            if (nearId) {
+              // highlight target
+              document.querySelector(`[data-gid="${CSS.escape(nearId)}"]`)?.classList.add('hub-target');
+              // highlight all dragged selection
+              G.selected.forEach(sid => document.querySelector(`[data-gid="${CSS.escape(sid)}"]`)?.classList.add('hub-selected'));
+              // folder: start 2-second hold timer
+              if (isFolderNode(nearId)) {
+                G_hubFolderT = Date.now();
+                startFolderHoldRing(nearId);
+              }
+            }
+          }
+        }
+      } else {
+        // ── single node drag ──────────────────────────────────────
+        const nx = G.drag.nx + dx, ny = G.drag.ny + dy;
+        G.nodes.get(G.drag.id).x = nx; G.nodes.get(G.drag.id).y = ny;
+        const el = document.querySelector(`[data-gid="${CSS.escape(G.drag.id)}"]`);
+        if (el) { el.style.left = nx+'px'; el.style.top = ny+'px'; }
+      }
+
+      // ── update connected SVG edges live ───────────────────────────
+      const movedIds = isGroupDrag ? [...G.selected] : [G.drag.id];
+      const svg = document.getElementById('graphSvg');
+      svg.querySelectorAll('.gedge').forEach(line => {
+        const ei = parseInt(line.dataset.ei);
+        const edge = G.edges[ei];
+        if (!edge) return;
+        if (movedIds.includes(edge.from) || movedIds.includes(edge.to)) {
+          const fp = G.nodes.get(edge.from), tp = G.nodes.get(edge.to);
+          if (fp&&tp) posLine(line, fp, tp, edge.from, edge.to);
+        }
+      });
+      return;
+    }
+
+    if (G.pan) {
+      G.panX += e.clientX - G.lmx; G.panY += e.clientY - G.lmy;
+      G.lmx = e.clientX; G.lmy = e.clientY;
+      applyTransform(); scheduleGraphAutoSave(); return;
+    }
+
+    if (G.conn) {
+      const wx = (e.clientX - rect.left - G.panX) / G.zoom;
+      const wy = (e.clientY - rect.top  - G.panY) / G.zoom;
+      const tl = document.getElementById('gtl');
+      tl.setAttribute('x2', wx); tl.setAttribute('y2', wy);
+
+      // parent hover detection
+      const over = document.elementFromPoint(e.clientX, e.clientY);
+      const overNode = over?.closest('[data-gid]');
+      const overId = overNode?.dataset?.gid;
+      if (overId && overId !== G.conn.fromId) {
+        if (!G.phover || G.phover.id !== overId) { clearPhover(); startPhover(overId, overNode); }
+      } else { clearPhover(); }
+    }
+  });
+
+  canvas.addEventListener('mouseup', e => {
+    if (G.conn) { endConn(e); }
+
+    // ── hub-connect on release ────────────────────────────────────────
+    if (G.drag && G_hubTarget && G.selected.size >= 2) {
+      const targetId   = G_hubTarget;
+      const isFolder   = isFolderNode(targetId);
+      const heldMs     = G_hubFolderT ? Date.now() - G_hubFolderT : 0;
+      const doMove     = isFolder && heldMs >= 2000;
+
+      if (doMove) {
+        // 2-second folder hold → visual group move (recolor edges as parent)
+        G.selected.forEach(sid => {
+          if (sid === targetId) return;
+          G.edges = G.edges.filter(ed => !((ed.from===sid&&ed.to===targetId)||(ed.from===targetId&&ed.to===sid)));
+          G.edges.push({ from: targetId, to: sid, type: 'parent' });
+        });
+        showToast('📁 Cards grouped under "' + folderNodeLabel(targetId) + '"');
+      } else {
+        // hub connect — all selected → target
+        const froms = [...G.selected].filter(sid => sid !== targetId);
+        froms.forEach(fid => {
+          if (!G.edges.some(ed=>(ed.from===fid&&ed.to===targetId)||(ed.from===targetId&&ed.to===fid))) {
+            G.edges.push({ from: fid, to: targetId, type: 'link' });
+          }
+        });
+        // animate: shake target + all connected
+        setTimeout(() => {
+          froms.forEach(fn => triggerNodeClass(fn, 'node-shake'));
+          triggerNodeClass(targetId, 'node-shake');
+        }, 50);
+      }
+      scheduleGraphAutoSave();
+      G.selected.clear();
+      clearHubTarget();
+      updateGraphCount();
+      renderGraph();
+    }
+
+    // ── click-to-select (no drag movement) ───────────────────────────
+    if (G.drag && !G.drag.moved && !G_hubTarget) {
+      const clickedId = G.drag.id;
+      if (!e.shiftKey) {
+        // clear previous single-selection highlight
+        G.selected.forEach(id => document.querySelector(`[data-gid="${CSS.escape(id)}"]`)?.classList.remove('gsel'));
+        G.selected.clear();
+      }
+      toggleSel(clickedId, document.querySelector(`[data-gid="${CSS.escape(clickedId)}"]`));
+      if (G.selected.size > 0) showToast('Node selected — Backspace to remove from canvas');
+    }
+
+    G.drag = null; G.pan = false;
+    canvas.style.cursor = 'default';
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    G.drag = null; G.pan = false;
+    clearHubTarget();
+    if (G.conn) { document.getElementById('gtl').setAttribute('display','none'); G.conn = null; clearPhover(); }
+  });
+
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    const factor = e.deltaY > 0 ? 0.9 : 1.1;
+    const nz = Math.max(0.15, Math.min(3, G.zoom * factor));
+    G.panX = mx - (mx - G.panX) * (nz / G.zoom);
+    G.panY = my - (my - G.panY) * (nz / G.zoom);
+    G.zoom = nz; applyTransform(); scheduleGraphAutoSave();
+  }, {passive:false});
+
+  document.addEventListener('keydown', e => {
+    const graphOpen = document.getElementById('graphOverlay').classList.contains('open');
+    const inInput   = e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA';
+    if (!(e.key==='Delete'||e.key==='Backspace') || !graphOpen || inInput) return;
+
+    // remove selected edge
+    if (G.selEdge !== null) {
+      const [removed] = G.edges.splice(G.selEdge, 1);
+      G.selEdge = null;
+      animateDisconnect(removed.from, removed.to);
+      updateGraphCount();
+      scheduleGraphAutoSave();
+      renderGraph();
+      return;
+    }
+
+    // remove selected nodes from canvas (with cascading delete for expanded folder children)
+    if (G.selected.size > 0) {
+      e.preventDefault();
+
+      // Collect the full set of nodes to remove — including any children expanded from folder nodes
+      function collectCascade(id, visited = new Set()) {
+        if (visited.has(id)) return visited;
+        visited.add(id);
+        const pos = G.nodes.get(id);
+        if (pos && pos._expanded && pos._expandedFiles) {
+          pos._expandedFiles.forEach(childId => collectCascade(childId, visited));
+        }
+        return visited;
+      }
+      const toRemove = new Set();
+      G.selected.forEach(id => collectCascade(id, toRemove));
+      G.selected.clear();
+
+      toRemove.forEach(id => {
+        const hasEdges = G.edges.some(ed => ed.from === id || ed.to === id);
+        const el = document.querySelector(`[data-gid="${CSS.escape(id)}"]`);
+        if (el) {
+          el.classList.add(hasEdges ? 'node-spring' : 'node-fade');
+          if (!hasEdges) {
+            setTimeout(() => { G_visible.delete(id); renderGraph(); }, 580);
+            return;
+          }
+        }
+        G_visible.delete(id);
+        G.edges = G.edges.filter(ed => ed.from !== id && ed.to !== id);
+      });
+      updateGraphCount();
+      scheduleGraphAutoSave();
+      renderGraph();
+    }
+  });
+}
+
+// ── CONTEXT MENU ─────────────────────────────────────────────────────────────
+let _ctxActions = [];
+
+function showCtxMenu(cx, cy, items) {
+  _ctxActions = [];
+  const menu = document.getElementById('gCtxMenu');
+  let html = '';
+  items.forEach(item => {
+    if (item.sep) { html += '<div class="gctx-sep"></div>'; _ctxActions.push(null); return; }
+    const cls = 'gctx-item' + (item.danger?' danger':'') + (item.disabled?' disabled':'');
+    const idx = _ctxActions.length;
+    html += '<div class="'+cls+'" data-ci="'+idx+'">'+(item.icon?'<span>'+item.icon+'</span> ':'')+x(item.label)+'</div>';
+    _ctxActions.push(item.action || null);
+  });
+  menu.innerHTML = html;
+  menu.style.left = cx + 'px';
+  menu.style.top  = cy + 'px';
+  menu.style.display = 'block';
+  requestAnimationFrame(() => {
+    const r = menu.getBoundingClientRect();
+    if (r.right  > window.innerWidth)  menu.style.left = (cx - r.width)  + 'px';
+    if (r.bottom > window.innerHeight) menu.style.top  = (cy - r.height) + 'px';
+  });
+}
+function hideCtxMenu() {
+  document.getElementById('gCtxMenu').style.display = 'none';
+  _ctxActions = [];
+}
+document.addEventListener('click', e => { if (!e.target.closest('#gCtxMenu')) hideCtxMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideCtxMenu(); });
+document.getElementById('gCtxMenu').addEventListener('click', e => {
+  const item = e.target.closest('[data-ci]');
+  if (!item) return;
+  const fn = _ctxActions[parseInt(item.dataset.ci)];
+  if (fn) fn();
+});
+
+// ── NAVIGATE UP / DOWN ───────────────────────────────────────────────────────
+function navigateUp(nodeId) {
+  const doc = S.files.find(f => f.filename === nodeId);
+  let parentId = null;
+  let parentPath = null;
+
+  if (doc && doc.folderPath) {
+    // File → show its containing folder node
+    parentPath = doc.folderPath;
+    parentId = 'FOLDER:' + parentPath;
+  } else if (isFolderNode(nodeId)) {
+    const inner = nodeId.slice(7);
+    if (!inner.startsWith('SECTION:')) {
+      const parts = inner.split('/');
+      if (parts.length > 1) {
+        parentPath = parts.slice(0, -1).join('/');
+        parentId = 'FOLDER:' + parentPath;
+      }
+    }
+  }
+
+  if (!parentId) { showToast('Already at top level'); return; }
+
+  const p = G.nodes.get(nodeId) || {x:560, y:340};
+  if (!G.nodes.has(parentId)) {
+    G.nodes.set(parentId, {x: p.x, y: p.y - 280, _isPathFolder:true, _path:parentPath, _label:parentPath.split('/').pop()});
+    vel.set(parentId, {vx:0, vy:0});
+  }
+  G_visible.add(parentId);
+  if (!G.edges.some(e => (e.from===parentId&&e.to===nodeId)||(e.from===nodeId&&e.to===parentId))) {
+    G.edges.push({from: parentId, to: nodeId, type:'parent'});
+    scheduleGraphAutoSave();
+  }
+  updateGraphCount(); renderGraph();
+}
+
+function navigateDown(nodeId) {
+  const doc = S.files.find(f => f.filename === nodeId);
+
+  if (doc) {
+    // File → reveal siblings (other files in same folder)
+    const siblings = S.files.filter(f => f.folderPath === doc.folderPath && f.filename !== nodeId);
+    if (!siblings.length) { showToast('No siblings in this folder'); return; }
+    const p = G.nodes.get(nodeId) || {x:560, y:340};
+    siblings.forEach((sib, i) => {
+      const a = (i / siblings.length) * Math.PI * 2;
+      if (!G.nodes.has(sib.filename)) {
+        G.nodes.set(sib.filename, {x: p.x + Math.cos(a)*280, y: p.y + Math.sin(a)*280});
+        vel.set(sib.filename, {vx:0, vy:0});
+      }
+      G_visible.add(sib.filename);
+    });
+    showToast(siblings.length + ' sibling' + (siblings.length===1?'':'s') + ' revealed');
+    updateGraphCount(); renderGraph();
+  } else if (isFolderNode(nodeId)) {
+    // Folder → expand contents (use existing expand logic)
+    toggleFolderGraphExpand(nodeId);
+  }
+}
+
+function _pulseConnectedEdges(nodeId) {
+  const svg = document.getElementById('graphSvg');
+  if (!svg) return;
+  const toFlash = [];
+  svg.querySelectorAll('.gedge[data-efrom]').forEach(l => {
+    if (l.dataset.efrom === nodeId || l.dataset.eto === nodeId) toFlash.push(l);
+  });
+  toFlash.forEach(l => l.classList.add('gpulse'));
+  setTimeout(() => toFlash.forEach(l => l.classList.remove('gpulse')), 700);
+}
+
+function showNodeCtxMenu(cx, cy, nodeId) {
+  const doc = S.files.find(f => f.filename === nodeId);
+  const isFolder = isFolderNode(nodeId);
+
+  const connectedIds = G.edges
+    .filter(e => e.from === nodeId || e.to === nodeId)
+    .map(e => e.from === nodeId ? e.to : e.from);
+  const hiddenConns = connectedIds.filter(id => !G_visible.has(id));
+
+  // determine whether navigate up/down make sense
+  const canUp = !!(doc?.folderPath) || (isFolder && !nodeId.includes('SECTION:') && nodeId.split('/').length > 1);
+  const downLabel = doc ? 'Reveal siblings (same folder)' : 'Expand folder contents';
+
+  showCtxMenu(cx, cy, [
+    { icon: '⬆', label: 'Navigate up (show parent folder)',
+      action: () => { hideCtxMenu(); navigateUp(nodeId); }
+    },
+    { icon: '⬇', label: downLabel,
+      action: () => { hideCtxMenu(); navigateDown(nodeId); }
+    },
+    { sep: true },
+    { icon: '🔗', label: 'Show connections' + (hiddenConns.length ? ' ('+hiddenConns.length+' hidden)' : connectedIds.length ? ' (all visible)' : ''),
+      action: () => {
+        hideCtxMenu();
+        if (!connectedIds.length) { showToast('No connections — drag the ⬤ handle to connect'); return; }
+        let revealed = 0;
+        connectedIds.forEach(id => {
+          if (!G_visible.has(id)) {
+            G_visible.add(id);
+            revealed++;
+            if (!G.nodes.has(id)) {
+              const p = G.nodes.get(nodeId) || {x: 560, y: 340};
+              const a = Math.random() * Math.PI * 2;
+              const dist = (Math.max(300, connectedIds.length * 60));
+              G.nodes.set(id, {x: p.x + Math.cos(a)*dist, y: p.y + Math.sin(a)*dist});
+              vel.set(id, {vx:0, vy:0});
+            }
+          }
+        });
+        updateGraphCount(); renderGraph();
+        // Pulse-highlight connected edges so user can see what's linked
+        _pulseConnectedEdges(nodeId);
+        if (revealed > 0) showToast(revealed + ' node'+(revealed!==1?'s':'')+' revealed');
+        else showToast(connectedIds.length + ' connection'+(connectedIds.length!==1?'s':'')+' — all already visible');
+      }
+    },
+    { sep: true },
+    { icon: '👁', label: 'Hide node',
+      action: () => {
+        hideCtxMenu();
+        G_visible.delete(nodeId);
+        updateGraphCount(); renderGraph();
+      }
+    },
+    { icon: '🫧', label: 'Hide node + orphaned connections',
+      action: () => {
+        hideCtxMenu();
+        const toHide = new Set([nodeId]);
+        connectedIds.forEach(id => {
+          if (!G_visible.has(id)) return;
+          const hasOtherVisible = G.edges.some(e => {
+            if (e.from !== id && e.to !== id) return false;
+            const other = e.from === id ? e.to : e.from;
+            return other !== nodeId && G_visible.has(other);
+          });
+          if (!hasOtherVisible) toHide.add(id);
+        });
+        toHide.forEach(id => G_visible.delete(id));
+        updateGraphCount(); renderGraph();
+      }
+    },
+    ...(isFolder ? [
+      { sep: true },
+      { icon: '⤵', label: 'Expand all inside',
+        action: () => { hideCtxMenu(); expandFolderAll(nodeId); }
+      },
+      { icon: '⤴', label: 'Collapse all inside',
+        action: () => { hideCtxMenu(); collapseFolderAll(nodeId); }
+      },
+    ] : []),
+    { sep: true },
+    { icon: '🗂', label: 'Find in Explorer',
+      action: () => {
+        hideCtxMenu();
+        if (isFolderNode(nodeId)) {
+          // Navigate to the section/folder in the main view
+          const inner = nodeId.slice(7);
+          if (inner.startsWith('SECTION:')) {
+            S.section = inner.slice(8);
+            S.focusFile = null;
+          }
+          toggleGraph();
+          renderAll();
+          return;
+        }
+        const doc = S.files.find(f => f.filename === nodeId);
+        if (!doc) { showToast('File not found in vault'); return; }
+        // Close graph, navigate to doc's section, focus the card
+        S.section = doc.sec || 'all';
+        S.focusFile = doc;
+        S.folderFilter = null;
+        S.search = '';
+        document.getElementById('searchInput').value = '';
+        toggleGraph();
+        renderAll();
+        setTimeout(() => {
+          const card = document.querySelector('[data-docid="'+doc.id+'"]');
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
+      }
+    },
+  ]);
+}
+
+// ── FOLDER EXPAND / COLLAPSE ALL ─────────────────────────────────────────────
+
+function expandFolderAll(nodeId, _visited = new Set()) {
+  if (_visited.has(nodeId)) return;
+  _visited.add(nodeId);
+  if (!isFolderNode(nodeId)) return;
+
+  const pos = G.nodes.get(nodeId);
+  if (!pos) return;
+
+  // If not already expanded, expand it first
+  if (!pos._expanded) toggleFolderGraphExpand(nodeId);
+
+  // Recurse into any child folder nodes that were just revealed
+  const childFolders = (pos._expandedFiles || []).filter(id => isFolderNode(id));
+  childFolders.forEach(child => expandFolderAll(child, _visited));
+}
+
+function collapseFolderAll(nodeId, _visited = new Set()) {
+  if (_visited.has(nodeId)) return;
+  _visited.add(nodeId);
+  if (!isFolderNode(nodeId)) return;
+
+  const pos = G.nodes.get(nodeId);
+  if (!pos || !pos._expanded) return;
+
+  // Collapse children first (depth-first, leaves first)
+  const childFolders = (pos._expandedFiles || []).filter(id => isFolderNode(id));
+  childFolders.forEach(child => collapseFolderAll(child, _visited));
+
+  // Now collapse this folder
+  toggleFolderGraphExpand(nodeId);
+}
+
+function showEdgeCtxMenu(cx, cy, edgeIdx) {
+  showCtxMenu(cx, cy, [
+    { icon: '🗑', label: 'Remove connection', danger: true,
+      action: () => {
+        hideCtxMenu();
+        const removed = G.edges.splice(edgeIdx, 1)[0];
+        if (G.selEdge === edgeIdx) G.selEdge = null;
+        else if (G.selEdge !== null && G.selEdge > edgeIdx) G.selEdge--;
+        updateGraphCount();
+        scheduleGraphAutoSave();
+        renderGraph();
+        showToast('Connection removed');
+      }
+    },
+  ]);
+}
+
+function pickEdge(i) {
+  G.selEdge = (G.selEdge === i) ? null : i;
+  renderGraph();
+  if (G.selEdge !== null) showToast('Connection selected — Backspace to remove');
+}
+
+// ── GRAPH SAVE / LOAD ────────────────────────────────────────────────────────
+function graphSave() {
+  graphAutoSaveLs(); // always flush current view+viewport to LS on explicit save
+  const data = {
+    version:1,
+    nodes:[...G.nodes.entries()].map(([id,p])=>({id,x:Math.round(p.x),y:Math.round(p.y)})),
+    edges:G.edges,
+  };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  if ('showSaveFilePicker' in window) {
+    window.showSaveFilePicker({suggestedName:'vault-graph.json',types:[{description:'JSON',accept:{'application/json':['.json']}}]})
+      .then(async h => { const w=await h.createWritable(); await w.write(blob); await w.close(); showToast('Graph saved ✓'); })
+      .catch(e => { if (e.name!=='AbortError') dlBlob(blob,'vault-graph.json'); });
+  } else { dlBlob(blob,'vault-graph.json'); showToast('Downloaded — place vault-graph.json in your vault folder'); }
+}
+
+function dlBlob(blob, name) { const u=URL.createObjectURL(blob),a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u); }
+
+function graphLoad(jsonText) {
+  try {
+    const data = JSON.parse(jsonText);
+    const valid = new Set(S.files.map(f=>f.filename));
+    for (const n of (data.nodes||[])) {
+      if (valid.has(n.id) || isFolderNode(n.id)) {
+        const nd = {x:n.x, y:n.y};
+        if (n._label) nd._label = n._label;
+        if (n._isPathFolder) nd._isPathFolder = n._isPathFolder;
+        if (n._path) nd._path = n._path;
+        G.nodes.set(n.id, nd);
+      }
+    }
+    G.edges = (data.edges||[]).filter(e =>
+      (valid.has(e.from)||isFolderNode(e.from)) && (valid.has(e.to)||isFolderNode(e.to))
+    );
+    G._pendingVisible = data.visible || [];
+  } catch(e) {}
+}
+
+function graphReset() {
+  if (!confirm('Reset all node positions? Connections are kept.')) return;
+  G.nodes.clear(); initGraph(document.getElementById('graphShowAllBtn').style.display === 'none');
+}
+
+// ── GRAPH AUTO-SAVE (localStorage) ──────────────────────────────────────────
+let _graphAutoSaveTimer = null;
+function graphLsKey() { return 'vaultDash:graph:' + (S.vaultName || '_'); }
+
+function scheduleGraphAutoSave() {
+  clearTimeout(_graphAutoSaveTimer);
+  _graphAutoSaveTimer = setTimeout(graphAutoSaveLs, 1000);
+}
+
+function graphAutoSaveLs() {
+  try {
+    const userEdges = G.edges.filter(e => e.type !== 'parent');
+    if (!userEdges.length && !G_visible.size) return;
+    const data = {
+      v: 3,
+      nodes: [...G.nodes.entries()].map(([id, p]) => {
+        const n = {id, x: Math.round(p.x), y: Math.round(p.y)};
+        if (p._label) n._label = p._label;
+        if (p._isPathFolder) n._isPathFolder = true;
+        if (p._path) n._path = p._path;
+        return n;
+      }),
+      edges: userEdges,
+      visible: [...G_visible],
+      panX: Math.round(G.panX), panY: Math.round(G.panY), zoom: +G.zoom.toFixed(4),
+    };
+    localStorage.setItem(graphLsKey(), JSON.stringify(data));
+  } catch(e) {}
+}
+
+function graphRestoreLs() {
+  try {
+    const raw = localStorage.getItem(graphLsKey());
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    const valid = new Set(S.files.map(f => f.filename));
+    for (const n of (data.nodes || [])) {
+      if (valid.has(n.id) || isFolderNode(n.id)) {
+        const nd = {x: n.x, y: n.y};
+        if (n._label) nd._label = n._label;
+        if (n._isPathFolder) nd._isPathFolder = n._isPathFolder;
+        if (n._path) nd._path = n._path;
+        G.nodes.set(n.id, nd);
+      }
+    }
+    const saved = (data.edges || []).filter(e =>
+      (valid.has(e.from) || isFolderNode(e.from)) &&
+      (valid.has(e.to) || isFolderNode(e.to))
+    );
+    for (const e of saved) {
+      if (!G.edges.some(ex => (ex.from===e.from&&ex.to===e.to)||(ex.from===e.to&&ex.to===e.from))) {
+        G.edges.push(e);
+      }
+    }
+    G._pendingVisible = (G._pendingVisible || []).concat(data.visible || []);
+    if (data.panX != null) G._pendingPan = {x: data.panX, y: data.panY, z: data.zoom};
+  } catch(e) {}
+}
+
+// ── GRAPH BOOKMARKS ──────────────────────────────────────────────────────────
+function _bmKey() { return 'vaultDash:bookmarks:' + (S.vaultName || '_'); }
+function _loadBookmarks() { try { return JSON.parse(localStorage.getItem(_bmKey()) || '[]'); } catch(e) { return []; } }
+function _saveBookmarks(bms) { try { localStorage.setItem(_bmKey(), JSON.stringify(bms)); } catch(e) {} }
+
+function graphBookmarkSave(name) {
+  const bms = _loadBookmarks();
+  const snap = {
+    name, ts: Date.now(),
+    visible: [...G_visible],
+    panX: Math.round(G.panX), panY: Math.round(G.panY), zoom: +G.zoom.toFixed(4),
+    nodes: [...G.nodes.entries()].map(([id,p]) => ({id, x:Math.round(p.x), y:Math.round(p.y)})),
+  };
+  const idx = bms.findIndex(b => b.name === name);
+  if (idx >= 0) bms[idx] = snap; else bms.push(snap);
+  _saveBookmarks(bms);
+  showToast('Bookmarked "' + name + '" ✓');
+}
+
+function graphBookmarkLoad(snap) {
+  const valid = new Set(S.files.map(f => f.filename));
+  snap.nodes.forEach(n => {
+    if (valid.has(n.id) || isFolderNode(n.id)) {
+      const pos = G.nodes.get(n.id);
+      if (pos) { pos.x = n.x; pos.y = n.y; } else G.nodes.set(n.id, {x:n.x, y:n.y});
+    }
+  });
+  G_visible = new Set(snap.visible.filter(id => valid.has(id) || isFolderNode(id)));
+  G.panX = snap.panX; G.panY = snap.panY; G.zoom = snap.zoom;
+  updateGraphCount(); renderGraph(); applyTransform();
+  showToast('Loaded "' + snap.name + '"');
+}
+
+function _graphAutoName() {
+  const folders = [...G_visible].filter(id => isFolderNode(id));
+  const files   = [...G_visible].filter(id => !isFolderNode(id));
+  if (!folders.length && !files.length) return 'Empty view';
+  if (folders.length) {
+    const labels = folders.slice(0, 2).map(id => folderNodeLabel(id));
+    const base   = labels.join(' + ') + (folders.length > 2 ? ' +' + (folders.length - 2) : '');
+    return base + (files.length ? ' · ' + files.length + ' file' + (files.length !== 1 ? 's' : '') : '');
+  }
+  // files only — group by section
+  const sec = {};
+  files.forEach(id => { const d = S.files.find(f => f.filename === id); if (d) sec[d.sec||'other'] = (sec[d.sec||'other']||0)+1; });
+  const top = Object.entries(sec).sort((a,b) => b[1]-a[1]).slice(0,2);
+  const SL  = {all:'All','rdf-core':'Core Papers',satb:'Shot Across the Bow',cop:'Currency of Power',whitepapers:'White Papers',business:'Business',writing:'Writing',remora:'REMORA',other:'Other'};
+  return (top.map(([s]) => SL[s]||s).join(' + ') || 'Files') + ' · ' + files.length + ' file' + (files.length!==1?'s':'');
+}
+
+function _renderBmPanel() {
+  const bms = _loadBookmarks();
+  const panel = document.getElementById('bmPanel');
+  const autoName = _graphAutoName();
+  const listHtml = bms.length
+    ? '<div class="bm-divider"></div>' + bms.slice().reverse().map((b,ri) => {
+        const realIdx = bms.length - 1 - ri;
+        const d = new Date(b.ts);
+        const mo = d.toLocaleString('default',{month:'short'}), dy = d.getDate();
+        return '<div class="bm-item" data-bmi="'+realIdx+'">'
+          +'<span style="font-size:12px">📌</span>'
+          +'<span class="bm-label">'+x(b.name)+'</span>'
+          +'<span class="bm-date">'+mo+' '+dy+'</span>'
+          +'<button class="bm-del" data-bmd="'+realIdx+'" title="Delete">×</button>'
+          +'</div>';
+      }).join('')
+    : '<div class="bm-divider"></div><div class="bm-empty">No saved views yet</div>';
+
+  panel.innerHTML =
+    '<div class="bm-save-row">'
+    +'<input id="bmNameInput" type="text" value="'+x(autoName)+'" placeholder="View name…" />'
+    +'<button onclick="_bmSaveClick()">Save</button>'
+    +'</div>'
+    + listHtml;
+
+  // load click
+  panel.querySelectorAll('.bm-item').forEach(el => {
+    el.addEventListener('click', e => {
+      if (e.target.closest('.bm-del')) return;
+      hideBmPanel();
+      graphBookmarkLoad(_loadBookmarks()[parseInt(el.dataset.bmi)]);
+    });
+  });
+  // delete click
+  panel.querySelectorAll('.bm-del').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const idx = parseInt(btn.dataset.bmd);
+      const bms2 = _loadBookmarks();
+      const name = bms2[idx]?.name;
+      _saveBookmarks(bms2.filter((_,i) => i !== idx));
+      showToast('Deleted "' + name + '"');
+      _renderBmPanel();
+    });
+  });
+}
+
+function _bmSaveClick() {
+  const name = document.getElementById('bmNameInput')?.value?.trim();
+  if (!name) return;
+  graphBookmarkSave(name);
+  _renderBmPanel();
+}
+
+function showBookmarkMenu() {
+  const panel = document.getElementById('bmPanel');
+  if (panel.style.display !== 'none') { hideBmPanel(); return; }
+  _renderBmPanel();
+  const btn = document.getElementById('bookmarkBtn');
+  const r = btn.getBoundingClientRect();
+  panel.style.display = 'block';
+  requestAnimationFrame(() => {
+    const pr = panel.getBoundingClientRect();
+    panel.style.left = Math.min(r.left, window.innerWidth - pr.width - 8) + 'px';
+    panel.style.top  = (r.bottom + 4) + 'px';
+  });
+}
+function hideBmPanel() { document.getElementById('bmPanel').style.display = 'none'; }
+document.addEventListener('click', e => { if (!e.target.closest('#bmPanel') && !e.target.closest('#bookmarkBtn')) hideBmPanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideBmPanel(); });
+
+// ── CLUSTER ASSIGNMENT ────────────────────────────────────────────────────────
+// Returns the "root" cluster a node belongs to: the topmost visible folder ancestor.
+// If no visible ancestor exists, returns the node itself.
+// Only folder-rooted clusters get inter-cluster repulsion — lone file nodes use normal repulsion.
+function getNodeCluster(nodeId, visIds, cache) {
+  if (cache.has(nodeId)) return cache.get(nodeId);
+  let cluster = nodeId;
+
+  if (isFolderNode(nodeId)) {
+    const inner = nodeId.slice(7); // strip 'FOLDER:'
+    if (!inner.startsWith('SECTION:')) {
+      // Path-based folder — walk up to find topmost visible ancestor
+      const parts = inner.split('/');
+      for (let d = parts.length - 1; d >= 1; d--) {
+        const parentId = 'FOLDER:' + parts.slice(0, d).join('/');
+        if (visIds.has(parentId)) {
+          cluster = getNodeCluster(parentId, visIds, cache);
+          break;
+        }
+      }
+    }
+    // SECTION: nodes are root clusters — cluster = nodeId (default)
+  } else {
+    // File node — find nearest visible folder ancestor
+    const doc = S.files.find(f => f.filename === nodeId);
+    if (doc) {
+      // Try path-based folder ancestors first (most specific)
+      if (doc.folderPath) {
+        const parts = doc.folderPath.split('/');
+        for (let d = parts.length; d >= 1; d--) {
+          const folderId = 'FOLDER:' + parts.slice(0, d).join('/');
+          if (visIds.has(folderId)) { cluster = getNodeCluster(folderId, visIds, cache); break; }
+        }
+      }
+      // Fall back to section folder
+      if (cluster === nodeId) {
+        const secId = 'FOLDER:SECTION:' + (doc.sec || 'other');
+        if (visIds.has(secId)) cluster = secId;
+        else {
+          const satbId = 'FOLDER:SECTION:satb';
+          if (doc.sec === 'satb' && visIds.has(satbId)) cluster = satbId;
+        }
+      }
+    }
+  }
+
+  cache.set(nodeId, cluster);
+  return cluster;
+}
+
+// ── FORCE-DIRECTED PHYSICS ────────────────────────────────────────────────────
+let physOn = true;
+let physRaf = null;
+const vel = new Map(); // filename → {vx, vy}
+
+const REPEL   = 24000;   // node-node repulsion strength
+const ATTRACT = 0.010;   // edge spring attraction
+const REST    = 340;     // base edge rest length (degree-scaled at runtime)
+const GRAVITY = 0.0004;  // pull toward center
+const DAMP    = 0.78;    // velocity damping per step
+const MAX_V   = 18;      // max velocity cap
+let   spreadMul = 1.0;   // user-controlled spread multiplier
+
+function startPhysics() {
+  if (physRaf) return;
+  physRaf = requestAnimationFrame(physTick);
+}
+function stopPhysics() {
+  if (physRaf) { cancelAnimationFrame(physRaf); physRaf = null; }
+}
+function togglePhysics() {
+  physOn = !physOn;
+  const btn = document.getElementById('physBtn');
+  if (btn) btn.textContent = physOn ? '⏸ Pause' : '▶ Play';
+  physOn ? startPhysics() : stopPhysics();
+}
+
+function physTick() {
+  if (!physOn) return;
+  physRaf = requestAnimationFrame(physTick);
+
+  const visNodes = [...G_visible]
+    .map(fn => ({ fn, p: G.nodes.get(fn) }))
+    .filter(n => n.p);
+  if (visNodes.length < 2) return;
+
+  // init velocities
+  visNodes.forEach(n => { if (!vel.has(n.fn)) vel.set(n.fn, {vx:0, vy:0}); });
+
+  const acc = new Map();
+  visNodes.forEach(n => acc.set(n.fn, {ax:0, ay:0}));
+
+  // Precompute clusters and bonded inter-cluster pairs
+  const visIds = new Set(visNodes.map(n => n.fn));
+  const clusterCache = new Map();
+  const gc = id => getNodeCluster(id, visIds, clusterCache);
+
+  // A "bond" exists between two clusters when any explicit edge connects them
+  // (both parent and manual link edges reduce inter-cluster repulsion equally)
+  const bondedPairs = new Set();
+  G.edges.forEach(e => {
+    if (!G_visible.has(e.from) || !G_visible.has(e.to)) return;
+    const ca = gc(e.from), cb = gc(e.to);
+    if (ca !== cb && isFolderNode(ca) && isFolderNode(cb)) {
+      bondedPairs.add(ca < cb ? ca+'||'+cb : cb+'||'+ca);
+    }
+  });
+
+  // repulsion (n² — fine for <200 nodes)
+  for (let i = 0; i < visNodes.length; i++) {
+    for (let j = i+1; j < visNodes.length; j++) {
+      const a = visNodes[i], b = visNodes[j];
+      let dx = b.p.x - a.p.x, dy = b.p.y - a.p.y;
+      const d2 = dx*dx + dy*dy + 0.01;
+      const d  = Math.sqrt(d2);
+
+      // folder nodes repel each other more strongly within normal physics
+      const bothFolders = isFolderNode(a.fn) && isFolderNode(b.fn);
+      let repelMul = bothFolders ? 5 : 1;
+
+      // Inter-cluster repulsion: unbonded folder groups push each other away strongly
+      const ca = gc(a.fn), cb = gc(b.fn);
+      if (ca !== cb && isFolderNode(ca) && isFolderNode(cb)) {
+        const pairKey = ca < cb ? ca+'||'+cb : cb+'||'+ca;
+        if (!bondedPairs.has(pairKey)) {
+          repelMul *= 5; // unbonded clusters: 5× extra push (stacks with bothFolders)
+        }
+      }
+
+      const repel = REPEL * repelMul;
+      const f  = repel / d2;
+      const fx = f*dx/d, fy = f*dy/d;
+      acc.get(a.fn).ax -= fx; acc.get(a.fn).ay -= fy;
+      acc.get(b.fn).ax += fx; acc.get(b.fn).ay += fy;
+    }
+  }
+
+  // subfolder-folder attraction (auto, not stored in G.edges)
+  for (const aid of visIds) {
+    if (!isFolderNode(aid)) continue;
+    const aPath = aid.startsWith('FOLDER:') ? aid.slice(7) : '';
+    for (const bid of visIds) {
+      if (bid === aid || !isFolderNode(bid)) continue;
+      const bPath = bid.startsWith('FOLDER:') ? bid.slice(7) : '';
+      // is b a direct child of a?
+      const isChild = bPath.startsWith(aPath + '/') && bPath.slice(aPath.length+1).indexOf('/') === -1;
+      if (!isChild) continue;
+      const fp = G.nodes.get(aid), tp = G.nodes.get(bid);
+      if (!fp||!tp) continue;
+      const dx = tp.x-fp.x, dy = tp.y-fp.y;
+      const d  = Math.sqrt(dx*dx+dy*dy)||1;
+      const REST_SF = 480; // larger rest length for subfolder connection
+      const f  = ATTRACT * 0.6 * (d - REST_SF);
+      const fx = f*dx/d, fy = f*dy/d;
+      if (acc.has(aid)) { acc.get(aid).ax += fx; acc.get(aid).ay += fy; }
+      if (acc.has(bid)) { acc.get(bid).ax -= fx; acc.get(bid).ay -= fy; }
+    }
+  }
+
+  // precompute visible degree for each node (used to scale rest length)
+  const degree = new Map();
+  visNodes.forEach(n => degree.set(n.fn, 0));
+  G.edges.forEach(e => {
+    if (!G_visible.has(e.from)||!G_visible.has(e.to)) return;
+    if (degree.has(e.from)) degree.set(e.from, degree.get(e.from)+1);
+    if (degree.has(e.to))   degree.set(e.to,   degree.get(e.to)+1);
+  });
+
+  // edge attraction — rest length scales up for high-degree hubs
+  G.edges.forEach(e => {
+    if (!G_visible.has(e.from)||!G_visible.has(e.to)) return;
+    const fp = G.nodes.get(e.from), tp = G.nodes.get(e.to);
+    if (!fp||!tp) return;
+    const dx = tp.x-fp.x, dy = tp.y-fp.y;
+    const d  = Math.sqrt(dx*dx+dy*dy)||1;
+    const maxDeg = Math.max(degree.get(e.from)||0, degree.get(e.to)||0);
+    const restLen = (REST + Math.max(0, maxDeg - 2) * 40) * spreadMul;
+    const f  = ATTRACT*(d-restLen);
+    const fx = f*dx/d, fy = f*dy/d;
+    if (acc.has(e.from)) { acc.get(e.from).ax += fx; acc.get(e.from).ay += fy; }
+    if (acc.has(e.to))   { acc.get(e.to).ax   -= fx; acc.get(e.to).ay   -= fy; }
+  });
+
+  // center gravity
+  const cx = 700, cy = 420;
+  visNodes.forEach(n => {
+    acc.get(n.fn).ax += (cx-n.p.x)*GRAVITY;
+    acc.get(n.fn).ay += (cy-n.p.y)*GRAVITY;
+  });
+
+  // integrate
+  visNodes.forEach(n => {
+    if (G.drag?.id === n.fn) { vel.set(n.fn,{vx:0,vy:0}); return; } // pinned while dragging
+    const v = vel.get(n.fn);
+    const a = acc.get(n.fn);
+    v.vx = (v.vx + a.ax) * DAMP;
+    v.vy = (v.vy + a.ay) * DAMP;
+    // cap velocity
+    const spd = Math.sqrt(v.vx*v.vx+v.vy*v.vy);
+    if (spd > MAX_V) { v.vx = v.vx/spd*MAX_V; v.vy = v.vy/spd*MAX_V; }
+    n.p.x = Math.max(-400, Math.min(4000, n.p.x + v.vx));
+    n.p.y = Math.max(-400, Math.min(3000, n.p.y + v.vy));
+  });
+
+  // update DOM without full re-render
+  visNodes.forEach(n => {
+    const el = document.querySelector(`[data-gid="${CSS.escape(n.fn)}"]`);
+    if (el) { el.style.left = n.p.x+'px'; el.style.top = n.p.y+'px'; }
+  });
+  // update SVG edges (user-defined)
+  document.querySelectorAll('#graphSvg .gedge').forEach(line => {
+    const e = G.edges[parseInt(line.dataset.ei)];
+    if (!e) return;
+    const fp = G.nodes.get(e.from), tp = G.nodes.get(e.to);
+    if (fp&&tp) posLine(line, fp, tp, e.from, e.to);
+  });
+  // update subfolder edges live
+  document.querySelectorAll('#graphSvg .gedge-subfolder').forEach(line => {
+    const pid = line.dataset.sfParent, cid = line.dataset.sfChild;
+    if (!pid||!cid) return;
+    const fp = G.nodes.get(pid), tp = G.nodes.get(cid);
+    if (fp&&tp) posLine(line, fp, tp, pid, cid);
+  });
+}
+
+// ── GRAPH SIDEBAR ─────────────────────────────────────────────────────────────
+function renderGraphSidebar() {
+  const sb = document.getElementById('graphSidebar');
+  if (!sb) return;
+
+  // build same group structure as main sidebar
+  const groups = [];
+  groups.push({ label: null, items: [{ id:'all', label:'📋 All Documents' }] });
+  const rdfCnt  = S.files.filter(d=>d.sec==='rdf-core').length;
+  const satbCnt = S.files.filter(d=>d.sec==='satb').length;
+  if (rdfCnt + satbCnt > 0) {
+    const items = [];
+    if (rdfCnt) items.push({ id:'rdf-core', label:'Core Papers' });
+    items.push({ id:'satb', label:'Shot Across the Bow' });
+    // companies now collapse under SATB — not separate items
+    groups.push({ label:'RDF Series', items });
+  }
+  if (S.files.some(d=>d.sec==='cop'))        groups.push({ label:null, items:[{id:'cop',        label:'💰 Currency of Power'}] });
+  if (S.files.some(d=>d.sec==='whitepapers')) groups.push({ label:null, items:[{id:'whitepapers',label:'📝 White Papers'}] });
+  if (S.files.some(d=>d.cat==='business'))    groups.push({ label:null, items:[{id:'business',   label:'💼 Business'}] });
+  if (S.files.some(d=>d.cat==='writing'))     groups.push({ label:null, items:[{id:'writing',    label:'✍️ Writing'}] });
+  if (S.files.some(d=>d.sec==='remora'))      groups.push({ label:null, items:[{id:'remora',     label:'🛸 REMORA'}] });
+  if (S.files.some(d=>d.sec==='other'&&d.cat==='other')) groups.push({ label:null, items:[{id:'other',label:'📄 Other'}] });
+
+  let h = '';
+  for (const g of groups) {
+    if (g.label) h += '<div class="gsb-label">'+g.label+'</div>';
+    for (const item of g.items) {
+      const cnt = S.files.filter(d => {
+        if (item.id==='all') return true;
+        if (item.id.startsWith('satb-')) return d.sec==='satb'&&d.company===item.id.slice(5);
+        return d.sec===item.id||d.cat===item.id;
+      }).length;
+      const treeInfo = getSectionFolderTree(item.id);
+      const satbCos = item.id === 'satb'
+        ? [...new Set(S.files.filter(d=>d.sec==='satb'&&d.company).map(d=>d.company))].sort()
+        : [];
+      const hasChildren = !!treeInfo || satbCos.length > 0;
+      const isExpanded = hasChildren && expandedSections.has(item.id);
+      const chevron = hasChildren
+        ? '<span class="ni-chevron">'+(isExpanded ? '▾' : '▶')+'</span>'
+        : '';
+      const cls = 'gsb-item';
+      h += '<div class="'+cls+'" draggable="true" data-secid="'+item.id+'" data-gsecid="'+item.id+'" onclick="gsbarClick(\''+item.id.replace(/'/g,"\\'")+'\')">'
+        +'<span>'+item.label+'</span>'
+        + chevron
+        +'<span class="gsb-cnt">'+cnt+'</span>'
+        +'<span title="Drag folder to canvas" style="font-size:9px;color:var(--faint);margin-left:2px">↗</span>'
+        +'</div>'
+        +'<div class="gsb-drop" id="gsbd-'+item.id.replace(/[^a-z0-9]/gi,'_')+'"></div>';
+      if (isExpanded) {
+        // render SATB companies as draggable children with their own subtree
+        for (const co of satbCos) {
+          const coId = 'satb-' + co;
+          const coCnt = S.files.filter(d=>d.sec==='satb'&&d.company===co).length;
+          const coTreeInfo = getSectionFolderTree(coId);
+          const coExpanded = coTreeInfo && expandedSections.has(coId);
+          const coChevron = coTreeInfo
+            ? '<span class="ni-chevron">'+(coExpanded?'▾':'▶')+'</span>'
+            : '';
+          h += '<div class="gsb-item gsb-item-in" draggable="true" data-secid="'+coId+'" data-gsecid="'+coId+'" onclick="gsbarClick(\''+coId.replace(/'/g,"\\'")+'\');event.stopPropagation()">'
+            +'<span>🏢 '+x(co)+'</span>'
+            + coChevron
+            +'<span class="gsb-cnt">'+coCnt+'</span>'
+            +'<span title="Drag folder to canvas" style="font-size:9px;color:var(--faint);margin-left:2px">↗</span>'
+            +'</div>'
+            +'<div class="gsb-drop" id="gsbd-satb_'+co.replace(/[^a-z0-9]/gi,'_')+'"></div>';
+          if (coTreeInfo && coExpanded) {
+            h += renderFolderTreeHtml(coTreeInfo.tree, 2, coTreeInfo.rootPath, 'graph');
+          }
+        }
+        if (treeInfo) h += renderFolderTreeHtml(treeInfo.tree, 1, treeInfo.rootPath, 'graph');
+      }
+    }
+  }
+  sb.innerHTML = h;
+}
+
+const gsbOpen = new Set();
+
+// click on a real filesystem folder in the graph sidebar
+function gsbarClickFolder(folderPath) {
+  const dropId = 'gsbd___fp__' + folderPath.replace(/[^a-z0-9]/gi,'_');
+  const drop = document.getElementById(dropId);
+  if (!drop) return;
+
+  const key = '__fp__' + folderPath;
+  if (gsbOpen.has(key)) {
+    gsbOpen.delete(key);
+    drop.classList.remove('open');
+    return;
+  }
+  gsbOpen.add(key);
+
+  const docs = S.files.filter(d =>
+    d.folderPath === folderPath || (d.folderPath||'').startsWith(folderPath + '/')
+  ).sort((a,b) => { const [am,an]=parseVer(a.version),[bm,bn]=parseVer(b.version); return bm-am||bn-an||a.title.localeCompare(b.title); });
+
+  if (!docs.length) { drop.innerHTML='<div class="gsb-drag-hint">No files</div>'; drop.classList.add('open'); return; }
+
+  drop.innerHTML = '<div class="gsb-drag-hint">Drag onto canvas →</div>' +
+    docs.map(d => {
+      const onCanvas = G_visible.has(d.filename);
+      return '<div class="gsb-file'+(onCanvas?' on-canvas':'')+'" draggable="true" data-docid="'+d.id+'" title="'+x(d.title)+'">'
+        +'<span style="width:5px;height:5px;border-radius:50%;background:'+(CCOLORS[d.cat]||'#999')+';flex-shrink:0;display:inline-block"></span>'
+        +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px">'+x(d.title.slice(0,34))+'</span>'
+        +(d.version?'<span class="vbadge" style="font-size:8px;flex-shrink:0">'+x(d.version)+'</span>':'')
+        +'</div>';
+    }).join('');
+
+  drop.querySelectorAll('[draggable]').forEach(el => {
+    el.addEventListener('dragstart', ev => {
+      ev.dataTransfer.setData('text/plain', el.dataset.docid);
+      ev.dataTransfer.effectAllowed = 'copy';
+    });
+  });
+  drop.classList.add('open');
+}
+
+function gsbarClick(secId) {
+  // Items with subtrees toggle the subtree (same as main sidebar) instead of showing a file dropdown
+  const hasSatbCos = secId === 'satb' && S.files.some(d=>d.sec==='satb'&&d.company);
+  const treeInfo   = getSectionFolderTree(secId);
+  if (hasSatbCos || treeInfo) {
+    expandedSections.has(secId) ? expandedSections.delete(secId) : expandedSections.add(secId);
+    renderGraphSidebar();
+    return;
+  }
+
+  const dropId = 'gsbd-' + secId.replace(/[^a-z0-9]/gi,'_');
+  const drop = document.getElementById(dropId);
+  if (!drop) return;
+
+  if (gsbOpen.has(secId)) {
+    gsbOpen.delete(secId);
+    drop.classList.remove('open');
+    return;
+  }
+  gsbOpen.add(secId);
+
+  // build file list for this section (leaf sections with no subtree)
+  const docs = S.files.filter(d => {
+    if (secId==='all') return true;
+    if (secId.startsWith('satb-')) return d.sec==='satb'&&d.company===secId.slice(5);
+    return d.sec===secId||d.cat===secId;
+  }).sort((a,b) => { const [am,an]=parseVer(a.version),[bm,bn]=parseVer(b.version); return bm-am||bn-an||a.title.localeCompare(b.title); });
+
+  if (!docs.length) { drop.innerHTML='<div class="gsb-drag-hint">No files</div>'; drop.classList.add('open'); return; }
+
+  drop.innerHTML = '<div class="gsb-drag-hint">Drag onto canvas →</div>' +
+    docs.map(d => {
+      const onCanvas = G_visible.has(d.filename);
+      return '<div class="gsb-file'+(onCanvas?' on-canvas':'')+'" draggable="true" data-docid="'+d.id+'" title="'+x(d.title)+'">'
+        +'<span style="width:5px;height:5px;border-radius:50%;background:'+(CCOLORS[d.cat]||'#999')+';flex-shrink:0;display:inline-block"></span>'
+        +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px">'+x(d.title.slice(0,34))+'</span>'
+        +(d.version?'<span class="vbadge" style="font-size:8px;flex-shrink:0">'+x(d.version)+'</span>':'')
+        +'</div>';
+    }).join('');
+
+  // drag from sidebar into canvas
+  drop.querySelectorAll('[draggable]').forEach(el => {
+    el.addEventListener('dragstart', ev => {
+      ev.dataTransfer.setData('text/plain', el.dataset.docid);
+      ev.dataTransfer.effectAllowed = 'copy';
+    });
+  });
+
+  drop.classList.add('open');
+}
+
+// wire up once graph is fully built
+function afterGraphOpen() {
+  // Restore nodes that were visible in a previous session.
+  // Replace the ego-graph set entirely so the user gets back their exact last view.
+  if (G._pendingVisible && G._pendingVisible.length) {
+    G_visible = new Set(G._pendingVisible.filter(id => G.nodes.has(id)));
+    G._pendingVisible = null;
+    updateGraphCount();
+    renderGraph(); // re-draw with restored set (initGraph drew the ego-graph before this)
+  }
+  // Restore saved pan/zoom viewport
+  if (G._pendingPan) {
+    G.panX = G._pendingPan.x; G.panY = G._pendingPan.y; G.zoom = G._pendingPan.z;
+    G._pendingPan = null;
+    applyTransform();
+  }
+  renderGraphSidebar();
+  // section items are draggable as folder nodes
+  document.getElementById('graphSidebar').addEventListener('dragstart', ev => {
+    const item = ev.target.closest('[data-gsecid]');
+    if (item) {
+      // both SECTION: items and __fp__: real-path folders use the same prefix
+      ev.dataTransfer.setData('text/plain', 'GSECTION:' + item.dataset.gsecid);
+      ev.dataTransfer.effectAllowed = 'copy';
+    } else if (ev.target.closest('[data-gfolder-path]')) {
+      const fp = ev.target.closest('[data-gfolder-path]').dataset.gfolderPath;
+      ev.dataTransfer.setData('text/plain', 'GSECTION:__fp__' + fp);
+      ev.dataTransfer.effectAllowed = 'copy';
+    } else {
+      const fileEl = ev.target.closest('[data-docid]');
+      if (fileEl) {
+        ev.dataTransfer.setData('text/plain', fileEl.dataset.docid);
+        ev.dataTransfer.effectAllowed = 'copy';
+      }
+    }
+  });
+  setupGraphDrop();
+  makeDashboardCardsDraggable();
+  // add physics toggle button dynamically
+  if (!document.getElementById('physBtn')) {
+    const btn = document.createElement('button');
+    btn.id = 'physBtn'; btn.className = 'tbtn'; btn.textContent = '⏸ Pause';
+    btn.onclick = togglePhysics;
+    document.querySelector('.graph-btns').prepend(btn);
+  }
+  startPhysics();
+}
+
+function readFileText(file, timeoutMs = 6000) {
+  return new Promise((res, rej) => {
+    const timer = setTimeout(() => rej(new Error('timeout')), timeoutMs);
+    const r = new FileReader();
+    r.onload  = e => { clearTimeout(timer); res(e.target.result); };
+    r.onerror = e => { clearTimeout(timer); rej(e); };
+    r.readAsText(file);
+  });
+}
+
+// ── METADATA ────────────────────────────────────────────────────────────────
+function extractMeta(filename, folderPath, content, lastModified) {
+  const isArchived = /\/?archive\/?/i.test(folderPath);
+  const fullPath   = folderPath ? folderPath + '/' + filename : filename;
+
+  // title
+  const h1 = content.match(/^#\s+(.+)$/m);
+  const title = h1 ? h1[1].replace(/<[^>]*>/g,'').trim().slice(0,120) : filename.replace(/\.md$/,'');
+
+  // version
+  const vm = filename.match(/v(\d+[\.\d]*)/i);
+  const version = vm ? 'v' + vm[1] : null;
+
+  // date
+  const dm = content.match(/(?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{4}/);
+  const date = dm ? dm[0] : new Date(lastModified).toLocaleDateString('en-US',{month:'short',year:'numeric'});
+
+  // abstract
+  let abstract = '';
+  const abm = content.match(/##\s+Abstract\s*\n+([\s\S]*?)(?=\n##|\n---|\n#[^#]|$)/i);
+  if (abm) {
+    abstract = abm[1].replace(/[*_`#\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,500);
+  } else {
+    abstract = content.replace(/^#+.*$/gm,'').replace(/<[^>]*>/g,'').replace(/[*_`\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,350);
+  }
+
+  // category
+  let cat = 'other';
+  for (const [re,c] of CAT_MAP) { if (re.test(fullPath)) { cat = c; break; } }
+
+  // section + company
+  let sec = 'other', company = null;
+  const seriesM = fullPath.match(/Series\/[\d.\s]*([^/]+)\//i);
+  if (seriesM) {
+    company = seriesM[1].trim().replace(/^\d+\.\s*/,'');
+    sec = 'satb';
+  } else {
+    for (const [re,s] of SEC_MAP) { if (re.test(fullPath)) { sec = s; break; } }
+  }
+
+  // format
+  let fmt = null;
+  if (/linkedin/i.test(filename)) fmt = 'LinkedIn';
+  else if (/substack note|note\.md$/i.test(filename)) fmt = 'Note';
+  else if (/substack/i.test(filename)) fmt = 'Substack';
+  else if (/academic/i.test(filename)) fmt = 'Academic';
+  else if (/business/i.test(filename)) fmt = 'Business';
+  else if (/pat worker|worker/i.test(filename)) fmt = 'PAT Worker';
+  else if (/scoring|rubric|dataset/i.test(filename)) fmt = 'Dataset';
+
+  // status
+  let status = 'active';
+  if (isArchived) status = 'archived';
+  else if (/v0\.\d/i.test(filename) || /\bdraft\b/i.test(content.slice(0,300))) status = 'draft';
+
+  const words = content.split(/\s+/).filter(Boolean).length;
+
+  return {
+    id: Math.random().toString(36).slice(2),
+    title, version, date, abstract, cat, sec, company, fmt, status, words,
+    path: fullPath, folderPath, filename,
+  };
+}
+
+// ── FILTERING + SORTING ──────────────────────────────────────────────────────
+function filtered() {
+  const docs = S.files.filter(d => {
+    if (S.section !== 'all') {
+      if (S.section.startsWith('satb-')) {
+        if (d.sec !== 'satb' || d.company !== S.section.slice(5)) return false;
+      } else if (S.section === 'satb') {
+        if (d.sec !== 'satb') return false;
+      } else {
+        if (d.sec !== S.section && d.cat !== S.section) return false;
+      }
+    }
+    if (S.folderFilter && d.folderPath !== S.folderFilter) return false; // exact folder match
+    if (S.filter !== 'all' && d.status !== S.filter) return false;
+    if (S.search) {
+      const q = S.search.toLowerCase();
+      const h = [d.title,d.abstract,d.folderPath,d.filename,d.company||'',d.fmt||''].join(' ').toLowerCase();
+      if (!h.includes(q)) return false;
+    }
+    return true;
+  });
+
+  // sort (new/imported files always pin to bottom)
+  docs.sort((a, b) => {
+    if (a._new && !b._new) return 1;
+    if (!a._new && b._new) return -1;
+    if (S.sort === 'version') {
+      const [am, an] = parseVer(a.version);
+      const [bm, bn] = parseVer(b.version);
+      if (bm !== am) return bm - am;
+      if (bn !== an) return bn - an;
+      return a.title.localeCompare(b.title);
+    }
+    if (S.sort === 'title') return a.title.localeCompare(b.title);
+    if (S.sort === 'words') return b.words - a.words;
+    return 0;
+  });
+
+  return docs;
+}
+
+function cntFor(id) {
+  // counts always match what you see when you click (all statuses included)
+  if (id === 'all') return S.files.length;
+  if (id.startsWith('satb-')) { const co=id.slice(5); return S.files.filter(d=>d.sec==='satb'&&d.company===co).length; }
+  return S.files.filter(d=>d.sec===id||d.cat===id).length;
+}
+
+function parseVer(v) {
+  if (!v) return [-1, -1];
+  const m = String(v).match(/(\d+)\.?(\d*)/);
+  return m ? [parseInt(m[1])||0, parseInt(m[2])||0] : [-1, -1];
+}
+
+// ── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll() { renderStats(); renderSidebar(); renderCards(); }
+
+function renderStats() {
+  const docs = S.files.filter(f=>f.status!=='archived');
+  const words = docs.filter(d=>d.words>100).reduce((s,d)=>s+d.words,0);
+  document.getElementById('statsPills').innerHTML =
+    '<div class="spill"><strong>'+docs.length+'</strong> docs</div>'+
+    '<div class="spill"><strong>'+(words/1000).toFixed(0)+'k</strong> words</div>';
+}
+
+function renderSidebar() {
+  const groups = [];
+  groups.push({ label:null, items:[{ id:'all', label:'📋 All Documents' }] });
+
+  const rdfCnt  = S.files.filter(d=>d.sec==='rdf-core').length;
+  const satbCnt = S.files.filter(d=>d.sec==='satb').length;
+  if (rdfCnt + satbCnt > 0) {
+    const items = [];
+    if (rdfCnt) items.push({ id:'rdf-core', label:'Core Papers' });
+    items.push({ id:'satb', label:'Shot Across the Bow' });
+    // companies are now collapsible children — NOT separate top-level items
+    groups.push({ label:'RDF Series', items });
+  }
+  if (S.files.some(d=>d.sec==='cop'))        groups.push({ label:null, items:[{ id:'cop',        label:'💰 Currency of Power' }] });
+  if (S.files.some(d=>d.sec==='whitepapers')) groups.push({ label:null, items:[{ id:'whitepapers',label:'📝 White Papers' }] });
+  if (S.files.some(d=>d.cat==='business'))    groups.push({ label:null, items:[{ id:'business',   label:'💼 Business' }] });
+  if (S.files.some(d=>d.cat==='writing'))     groups.push({ label:null, items:[{ id:'writing',    label:'✍️ Writing' }] });
+  if (S.files.some(d=>d.sec==='remora'))      groups.push({ label:null, items:[{ id:'remora',     label:'🛸 REMORA' }] });
+  if (S.files.some(d=>d.sec==='lumara'))      groups.push({ label:null, items:[{ id:'lumara',     label:'◈ LUMARA' }] });
+  if (S.files.some(d=>d.sec==='swarmspace'))  groups.push({ label:null, items:[{ id:'swarmspace', label:'⬡ SwarmSpace' }] });
+  const hasOther = S.files.some(d=>d.sec==='other'&&d.cat==='other'&&d.status!=='archived');
+  if (hasOther) groups.push({ label:null, items:[{ id:'other', label:'📄 Other' }] });
+
+  let h = '';
+  for (const g of groups) {
+    if (g.label) h += '<div class="sg">'+g.label+'</div>';
+    for (const item of g.items) {
+      const treeInfo = getSectionFolderTree(item.id);
+      // SATB: companies are virtual children
+      const satbCos = item.id === 'satb'
+        ? [...new Set(S.files.filter(d=>d.sec==='satb'&&d.company).map(d=>d.company))].sort()
+        : [];
+      const hasChildren = !!treeInfo || satbCos.length > 0;
+      const isExpanded = hasChildren && expandedSections.has(item.id);
+      const chevron = hasChildren
+        ? '<span class="ni-chevron">'+(isExpanded ? '▾' : '▶')+'</span>'
+        : '';
+      const cls = 'ni'+(S.section===item.id&&!S.folderFilter?' active':'');
+      h += '<div class="'+cls+'" onclick="go(\''+item.id.replace(/'/g,"\\'")+'\')">'
+        +'<span>'+item.label+'</span>'
+        + chevron
+        +'<span class="nc">'+cntFor(item.id)+'</span>'
+        +'</div>';
+      if (isExpanded) {
+        // render SATB companies as folder-style children with their own chevron+subtree
+        for (const co of satbCos) {
+          const coId = 'satb-' + co;
+          const cnt = S.files.filter(d=>d.sec==='satb'&&d.company===co).length;
+          const coActive = S.section===coId&&!S.folderFilter ? ' active' : '';
+          const coTreeInfo = getSectionFolderTree(coId);
+          const coExpanded = coTreeInfo && expandedSections.has(coId);
+          const coChevron = coTreeInfo
+            ? '<span class="ni-chevron">'+(coExpanded?'▾':'▶')+'</span>'
+            : '';
+          h += '<div class="ni ni-folder'+coActive+'" style="padding-left:24px" onclick="go(\''+coId.replace(/'/g,"\\'")+'\');event.stopPropagation()">'
+            +'<span class="ni-folder-icon">🏢</span>'
+            +'<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+x(co)+'</span>'
+            + coChevron
+            +'<span class="nc">'+cnt+'</span>'
+            +'</div>';
+          // show company's filesystem subtree if expanded
+          if (coTreeInfo && coExpanded) {
+            h += renderFolderTreeHtml(coTreeInfo.tree, 2, coTreeInfo.rootPath, 'main');
+          }
+        }
+        // render filesystem folder tree if any (for non-SATB sections)
+        if (treeInfo) h += renderFolderTreeHtml(treeInfo.tree, 1, treeInfo.rootPath, 'main');
+      }
+    }
+  }
+  document.getElementById('sidebar').innerHTML = h;
+}
+
+function renderCards() {
+  const docs = filtered();
+  document.getElementById('docCount').textContent = docs.length + ' doc'+(docs.length!==1?'s':'');
+
+  // Build subfolder cards when in a specific section
+  let folderCards = '';
+  if (S.section !== 'all') {
+    // find all unique immediate subfolders within the visible docs
+    const subfolders = new Map(); // subfolder label → count
+    for (const d of docs) {
+      // get the part of the path that sits below the current section root
+      const fp = d.folderPath || '';
+      const segments = fp.split('/').filter(Boolean);
+      // find the first segment that disambiguates between docs (i.e. there's more than one)
+      if (segments.length >= 2) {
+        // last segment is the immediate parent folder of the file
+        const sub = segments[segments.length - 1];
+        subfolders.set(sub, (subfolders.get(sub) || 0) + 1);
+      }
+    }
+    if (subfolders.size > 1) {
+      folderCards = [...subfolders.entries()]
+        .sort((a,b) => a[0].localeCompare(b[0]))
+        .map(([name, cnt]) =>
+          '<div class="folder-card" onclick="filterBySubfolder(\''+x(name)+'\')">'
+            +'<div class="folder-icon">📁</div>'
+            +'<div class="folder-name">'+x(name)+'</div>'
+            +'<div class="folder-cnt">'+cnt+' file'+(cnt!==1?'s':'')+'</div>'
+          +'</div>'
+        ).join('');
+    }
+  }
+
+  if (!docs.length && !folderCards) {
+    document.getElementById('cards').innerHTML = '<div class="empty">No documents match.</div>';
+    return;
+  }
+
+  const docCards = docs.map(d => {
+    const ab = d.abstract ? d.abstract.slice(0,200)+(d.abstract.length>200?'…':'') : '';
+    const focused = S.focusFile?.id === d.id ? ' card-focused' : '';
+    const isNew = d._new ? ' _new' : '';
+    return '<div class="card'+focused+isNew+'" data-docid="'+d.id+'" draggable="true" onclick="selectCard(\''+d.id+'\')" ondblclick="openEditor(\''+d.id+'\')" oncontextmenu="showCardCtxMenu(event,\''+d.id+'\')">'
+      +'<div class="card-header"><div class="card-title">'+x(d.title)+'</div>'+(d.version?'<span class="vbadge">'+x(d.version)+'</span>':'')+' </div>'
+      +(d.folderPath?'<div class="card-path">'+x(d.folderPath)+'</div>':'')
+      +(ab?'<div class="card-abstract">'+x(ab)+'</div>':'')
+      +'<div class="card-footer">'
+        +'<span class="tag tag-'+d.cat+'">'+d.cat+'</span>'
+        +(d.fmt?'<span class="tag tag-fmt">'+x(d.fmt)+'</span>':'')
+        +(d.words>100?'<span class="wc">'+d.words.toLocaleString()+' w</span>':'')
+        +(d.date?'<span class="wc">'+x(d.date)+'</span>':'')
+        +'<span class="sdot '+d.status+'">'+d.status+'</span>'
+      +'</div>'
+      +'<div class="hint">Double-click to edit</div>'
+    +'</div>';
+  }).join('');
+
+  document.getElementById('cards').innerHTML = folderCards + docCards;
+}
+
+let subfoldFilter = null;
+function filterBySubfolder(name) {
+  _pushNav();
+  subfoldFilter = name;
+  // filter cards to only show docs in that subfolder
+  const docs = filtered().filter(d => (d.folderPath||'').split('/').includes(name));
+  document.getElementById('docCount').textContent = name + ' · ' + docs.length + ' doc'+(docs.length!==1?'s':'');
+  document.getElementById('cards').innerHTML =
+    '<div class="folder-card back-card" onclick="clearSubfolder()">← Back</div>' +
+    docs.map(d => {
+      const ab = d.abstract ? d.abstract.slice(0,180)+(d.abstract.length>180?'…':'') : '';
+      return '<div class="card" ondblclick="openEditor(\''+d.id+'\')">'
+        +'<div class="card-header"><div class="card-title">'+x(d.title)+'</div>'+(d.version?'<span class="vbadge">'+x(d.version)+'</span>':'')+' </div>'
+        +(d.folderPath?'<div class="card-path">'+x(d.folderPath)+'</div>':'')
+        +(ab?'<div class="card-abstract">'+x(ab)+'</div>':'')
+        +'<div class="card-footer">'
+          +'<span class="tag tag-'+d.cat+'">'+d.cat+'</span>'
+          +(d.fmt?'<span class="tag tag-fmt">'+x(d.fmt)+'</span>':'')
+          +(d.words>100?'<span class="wc">'+d.words.toLocaleString()+' w</span>':'')
+          +(d.date?'<span class="wc">'+x(d.date)+'</span>':'')
+          +'<span class="sdot '+d.status+'">'+d.status+'</span>'
+        +'</div>'
+        +'<div class="hint">Double-click to edit</div>'
+      +'</div>';
+    }).join('');
+}
+function clearSubfolder() { _pushNav(); subfoldFilter = null; renderCards(); }
+
+function x(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── FOLDER TREE HELPERS ───────────────────────────────────────────────────────
+
+// Strip common single-key ancestor levels to find the meaningful branch point.
+// Stops when: multiple keys exist (user has real choices), OR a single leaf folder
+// remains (it IS the meaningful item to show even with no children).
+function stripSingleKeyLevels(tree, basePath) {
+  const keys = Object.keys(tree);
+  if (!keys.length) return null;
+  if (keys.length > 1) return { tree, rootPath: basePath }; // multiple choices — stop here
+  const key = keys[0];
+  const node = tree[key];
+  const childKeys = Object.keys(node._children);
+  const newPath = basePath ? basePath + '/' + key : key;
+  if (!childKeys.length) return { tree, rootPath: basePath }; // leaf folder — show it
+  return stripSingleKeyLevels(node._children, newPath); // keep stripping
+}
+
+// Returns { tree, rootPath } for any section that has filesystem subfolders,
+// or null if there are no subfolders to show.
+function getSectionFolderTree(secId) {
+  if (secId === 'all' || secId === 'satb') return null;
+  let files;
+  if (secId.startsWith('satb-')) {
+    const co = secId.slice(5);
+    files = S.files.filter(d => d.sec === 'satb' && d.company === co && d.folderPath);
+  } else {
+    files = S.files.filter(d => (d.sec === secId || d.cat === secId) && d.folderPath);
+  }
+  if (!files.length) return null;
+  const tree = buildFolderTree(files);
+  if (!Object.keys(tree).length) return null;
+  return stripSingleKeyLevels(tree, '');
+}
+
+// Find the longest common folder path shared by all files.
+function longestCommonFolderPath(paths) {
+  if (!paths.length) return '';
+  const split = paths.map(p => p.split('/'));
+  let common = split[0];
+  for (const parts of split.slice(1)) {
+    let i = 0;
+    while (i < common.length && i < parts.length && common[i] === parts[i]) i++;
+    common = common.slice(0, i);
+  }
+  return common.join('/');
+}
+
+// If a section's files all share a common ancestor folder AND have subfolders below it,
+// auto-set S.folderFilter to that ancestor so subfolders don't bleed into the parent view.
+function autoSetFolderFilter(secId) {
+  if (secId === 'all' || secId === 'satb') return;
+  let files;
+  if (secId.startsWith('satb-')) {
+    const co = secId.slice(5);
+    files = S.files.filter(d => d.sec === 'satb' && d.company === co && d.folderPath);
+  } else {
+    files = S.files.filter(d => (d.sec === secId || d.cat === secId) && d.folderPath);
+  }
+  if (!files.length) return;
+  const commonPath = longestCommonFolderPath(files.map(d => d.folderPath));
+  if (commonPath && files.some(d => d.folderPath !== commonPath)) {
+    S.folderFilter = commonPath; // only show files directly in the common ancestor
+  }
+}
+
+// Click handler for folder items in the main sidebar tree.
+// Folders with children: toggle expansion AND navigate.
+// Leaf folders: just navigate.
+function clickFolderTree(path, hasChildren) {
+  if (hasChildren) {
+    if (expandedFolderPaths.has(path)) {
+      expandedFolderPaths.delete(path);
+    } else {
+      expandedFolderPaths.add(path);
+    }
+  }
+  goFolder(path);
+}
+
+function buildFolderTree(files) {
+  // Build a nested tree from folderPath values
+  const root = {};
+  for (const d of files) {
+    const parts = (d.folderPath || '').split('/').filter(Boolean);
+    let node = root;
+    for (const part of parts) {
+      if (!node[part]) node[part] = { _files: [], _children: {} };
+      node[part]._files.push(d);
+      node = node[part]._children;
+    }
+  }
+  return root;
+}
+
+// Render the tree as sidebar HTML; returns html string.
+// Both main and graph modes are collapsible via expandedFolderPaths.
+function renderFolderTreeHtml(node, depth, pathSoFar, mode) {
+  let h = '';
+  const entries = Object.entries(node).sort((a,b) => a[0].localeCompare(b[0]));
+  for (const [name, data] of entries) {
+    const path = pathSoFar ? pathSoFar + '/' + name : name;
+    const cnt  = data._files.length;
+    const pad  = depth * 10 + 14; // px left-padding
+    const hasChildren = Object.keys(data._children).length > 0;
+    const isExp = expandedFolderPaths.has(path);
+    const activeClass = S.folderFilter === path ? ' active' : '';
+    const chevron = hasChildren
+      ? '<span class="ni-chevron">'+(isExp ? '▾' : '▶')+'</span>'
+      : '';
+
+    if (mode === 'main') {
+      const escapedPath = path.replace(/'/g,"\\'");
+      h += '<div class="ni ni-folder'+activeClass+'" style="padding-left:'+pad+'px" onclick="clickFolderTree(\''+escapedPath+'\','+hasChildren+')" oncontextmenu="showFolderCtxMenu(event,\''+escapedPath+'\')">'
+        + '<span class="ni-folder-icon">📁</span>'
+        + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+x(name)+'</span>'
+        + chevron
+        + '<span class="nc">'+cnt+'</span>'
+        + '</div>';
+      if (hasChildren && isExp) {
+        h += renderFolderTreeHtml(data._children, depth + 1, path, mode);
+      }
+    } else {
+      // graph sidebar — folders collapsible + draggable; leaf folders auto-show files
+      const escaped = path.replace(/'/g,"\\'");
+      // Non-leaf folders get an expand/collapse chevron; leaf folders show files immediately
+      const gChevron = hasChildren
+        ? '<span class="ni-chevron">'+(isExp ? '▾' : '▶')+'</span>'
+        : '';
+      const clickAttr = hasChildren ? ' onclick="clickFolderTreeGraph(\''+escaped+'\')"' : '';
+      h += '<div class="gsb-item" style="padding-left:'+pad+'px" draggable="true" data-gfolder-path="'+x(path)+'" data-gsecid="__fp__'+path+'"'+clickAttr+'>'
+        + '<span style="font-size:10px">📁 '+x(name)+'</span>'
+        + gChevron
+        + '<span class="gsb-cnt">'+cnt+'</span>'
+        + '<span title="Drag folder to canvas" style="font-size:9px;color:var(--faint);margin-left:2px">↗</span>'
+        + '</div>';
+      // Sub-folders: shown when expanded (non-leaf only)
+      if (hasChildren && isExp) {
+        h += renderFolderTreeHtml(data._children, depth + 1, path, mode);
+      }
+      // Files: always shown for leaf folders; shown when expanded for non-leaf folders
+      const showFilesNow = !hasChildren || isExp;
+      if (showFilesNow) {
+        const filePad = (depth + 1) * 10 + 14;
+        const directFiles = S.files
+          .filter(d => d.folderPath === path)
+          .sort((a,b) => { const [am,an]=parseVer(a.version),[bm,bn]=parseVer(b.version); return bm-am||bn-an||a.title.localeCompare(b.title); });
+        directFiles.forEach(d => {
+          const onCanvas = G_visible.has(d.filename);
+          h += '<div class="gsb-file'+(onCanvas?' on-canvas':'')+'" draggable="true" data-docid="'+d.id+'" style="padding-left:'+filePad+'px" title="'+x(d.title)+'">'
+            + '<span style="width:5px;height:5px;border-radius:50%;background:'+(CCOLORS[d.cat]||'#999')+';flex-shrink:0;display:inline-block;margin-right:4px"></span>'
+            + '<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px">'+x(d.title.slice(0,32))+'</span>'
+            + (d.version?'<span class="vbadge" style="font-size:8px;flex-shrink:0">'+x(d.version)+'</span>':'')
+            + '</div>';
+        });
+      }
+    }
+  }
+  return h;
+}
+
+// Graph sidebar: toggle folder expansion (all folders, including leaves to reveal their files).
+function clickFolderTreeGraph(path) {
+  expandedFolderPaths.has(path) ? expandedFolderPaths.delete(path) : expandedFolderPaths.add(path);
+  renderGraphSidebar();
+}
+
+// ── NAVIGATION HISTORY ───────────────────────────────────────────────────────
+const _navHistory = [];
+let _navSkipPush = false; // set true during navBack() to avoid re-pushing
+
+function _captureNavState() {
+  return {
+    section:      S.section,
+    filter:       S.filter,
+    sort:         S.sort,
+    folderFilter: S.folderFilter || null,
+    subfold:      subfoldFilter || null,
+    title:        document.getElementById('mainTitle')?.textContent || '',
+  };
+}
+
+function _pushNav() {
+  if (_navSkipPush) return;
+  _navHistory.push(_captureNavState());
+  if (_navHistory.length > 50) _navHistory.shift(); // cap history
+  document.getElementById('backBtn').style.display = _navHistory.length > 0 ? '' : 'none';
+}
+
+function navBack() {
+  if (!_navHistory.length) return;
+  const prev = _navHistory.pop();
+  document.getElementById('backBtn').style.display = _navHistory.length > 0 ? '' : 'none';
+
+  _navSkipPush = true;
+  S.section      = prev.section;
+  S.filter       = prev.filter;
+  S.sort         = prev.sort;
+  S.folderFilter = prev.folderFilter;
+  subfoldFilter  = prev.subfold;
+
+  // Restore title
+  const mt = document.getElementById('mainTitle');
+  if (mt) mt.textContent = prev.title;
+
+  // Sync filter chips
+  document.querySelectorAll('.chip[onclick*="setFilter"]').forEach(c => {
+    c.classList.toggle('active', c.getAttribute('onclick').includes("'"+prev.filter+"'"));
+  });
+  // Sync sort chips
+  const sortMap = { version:'sortChipVer', title:'sortChipTitle', words:'sortChipWords' };
+  Object.entries(sortMap).forEach(([k,id]) => document.getElementById(id)?.classList.toggle('active', k===prev.sort));
+
+  // Restore expanded sections
+  if (prev.section !== 'all') expandedSections.add(prev.section);
+
+  renderSidebar(); renderCards();
+  _navSkipPush = false;
+}
+
+// ── VIEW STATE PERSISTENCE ────────────────────────────────────────────────────
+function _viewLsKey() { return 'vaultDash:view:' + (S.vaultName || '_'); }
+
+function saveViewState() {
+  try {
+    localStorage.setItem(_viewLsKey(), JSON.stringify({
+      section:     S.section,
+      filter:      S.filter,
+      sort:        S.sort,
+      folderFilter: S.folderFilter || null,
+      graphOpen:   document.getElementById('graphOverlay').classList.contains('open'),
+    }));
+  } catch(e) {}
+}
+
+function restoreViewState() {
+  try {
+    const raw = localStorage.getItem(_viewLsKey());
+    if (!raw) return;
+    const v = JSON.parse(raw);
+
+    // Section + sidebar
+    if (v.section) {
+      S.section = v.section;
+      const t = v.section.startsWith('satb-') ? 'Shot Across the Bow — '+v.section.slice(5) : (TITLES[v.section] || v.section);
+      const mt = document.getElementById('mainTitle');
+      if (mt) mt.textContent = t;
+      if (v.section !== 'all') expandedSections.add(v.section);
+    }
+
+    // Filter chip
+    if (v.filter && v.filter !== 'all') {
+      S.filter = v.filter;
+      document.querySelectorAll('.chip').forEach(c => {
+        if (c.dataset.filter === v.filter) c.classList.add('active');
+        else c.classList.remove('active');
+      });
+    }
+
+    // Sort chip
+    if (v.sort && v.sort !== 'version') {
+      S.sort = v.sort;
+      const sortMap = { version: 'sortChipVer', title: 'sortChipTitle', words: 'sortChipWords' };
+      Object.entries(sortMap).forEach(([key, id]) => {
+        document.getElementById(id)?.classList.toggle('active', key === v.sort);
+      });
+    }
+
+    // Folder filter
+    if (v.folderFilter) S.folderFilter = v.folderFilter;
+
+    renderSidebar(); renderCards();
+
+    // Re-open graph if it was open
+    if (v.graphOpen) {
+      const ov = document.getElementById('graphOverlay');
+      if (!ov.classList.contains('open')) {
+        initGraph();
+        ov.classList.add('open');
+        afterGraphOpen();
+      }
+    }
+  } catch(e) {}
+}
+
+// ── NAV ──────────────────────────────────────────────────────────────────────
+const TITLES = {all:'All Documents','rdf-core':'RDF Core Papers',satb:'Shot Across the Bow',cop:'Currency of Power',whitepapers:'White Papers',business:'Business',writing:'Writing',remora:'REMORA',lumara:'LUMARA',swarmspace:'SwarmSpace',other:'Other'};
+function go(id) {
+  _pushNav();
+  S.section = id; S.folderFilter = null;
+  // Toggle expansion for sections that have a folder tree or SATB companies
+  const treeInfo = getSectionFolderTree(id);
+  const hasSatbCos = id === 'satb' && S.files.some(d => d.sec === 'satb' && d.company);
+  if (treeInfo || hasSatbCos) {
+    if (expandedSections.has(id)) {
+      expandedSections.delete(id);
+    } else {
+      expandedSections.add(id);
+    }
+    if (treeInfo) autoSetFolderFilter(id);
+  }
+  const t = id.startsWith('satb-') ? 'Shot Across the Bow — '+id.slice(5) : (TITLES[id]||id);
+  document.getElementById('mainTitle').textContent = t;
+  renderSidebar(); renderCards();
+  saveViewState();
+}
+function goFolder(path) {
+  S.folderFilter = path;
+  const sample = S.files.find(d => d.folderPath === path || (d.folderPath||'').startsWith(path+'/'));
+  if (sample) {
+    S.section = sample.sec || 'all';
+    expandedSections.add(S.section); // keep the section's tree visible
+    // auto-expand ancestor folder paths so the active item is visible
+    const parts = path.split('/').filter(Boolean);
+    let acc = '';
+    for (let i = 0; i < parts.length - 1; i++) {
+      acc = acc ? acc + '/' + parts[i] : parts[i];
+      expandedFolderPaths.add(acc);
+    }
+  }
+  const label = path.split('/').pop();
+  document.getElementById('mainTitle').textContent = '📁 ' + label;
+  renderSidebar(); renderCards();
+}
+function setFilter(f, el) {
+  _pushNav();
+  S.filter = f;
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+  saveViewState();
+}
+function onSearch(q) { S.search = q; renderCards(); }
+
+function setSort(s, el) {
+  _pushNav();
+  S.sort = s;
+  ['sortChipVer','sortChipTitle','sortChipWords'].forEach(id => document.getElementById(id)?.classList.remove('active'));
+  el.classList.add('active');
+  renderCards();
+  saveViewState();
+}
+
+let darkOn = false;
+function toggleDark() {
+  darkOn = !darkOn;
+  document.body.classList.toggle('dark', darkOn);
+  document.getElementById('darkBtn').textContent = darkOn ? '☀️' : '💡';
+  try { localStorage.setItem('vaultDash:dark', darkOn ? '1' : '0'); } catch(e) {}
+}
+// Apply dark mode immediately on load — before vault scans — so there's no flash
+(function() {
+  try {
+    if (localStorage.getItem('vaultDash:dark') === '1') {
+      darkOn = true;
+      document.body.classList.add('dark');
+      // darkBtn might not exist yet; update it after DOM is ready
+      document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('darkBtn');
+        if (btn) btn.textContent = '☀️';
+      });
+    }
+  } catch(e) {}
+})();
+
+// ── EDITOR ───────────────────────────────────────────────────────────────────
+function openEditor(id) {
+  const d = S.files.find(f=>f.id===id);
+  if (!d) return;
+  S.editFile = d; S.dirty = false;
+  document.getElementById('ef').textContent = d.filename;
+  document.getElementById('ev').textContent = d.version || '';
+  document.getElementById('edDirty').classList.remove('show');
+  document.getElementById('ss').classList.remove('show');
+  document.getElementById('dlNote').textContent = '';
+  document.getElementById('obsLink').href = 'obsidian://open?vault='+encodeURIComponent(S.vaultName)+'&file='+encodeURIComponent(d.path);
+  _populateFolderPicker(d);
+  document.getElementById('eta').value = d.content;
+  updatePreview(d.content);
+  document.getElementById('eo').classList.add('open');
+  document.getElementById('eta').focus();
+  setupSyncScroll();
+}
+
+// ── SYNCHRONIZED SCROLL ───────────────────────────────────────────────────────
+let syncScrollActive = false;
+function setupSyncScroll() {
+  const ta  = document.getElementById('eta');
+  const pv  = document.getElementById('pv');
+  if (!ta || !pv || ta.dataset.syncBound) return;
+  ta.dataset.syncBound = '1';
+
+  let lockSrc = null; // 'ta' | 'pv' — which side triggered scroll
+  ta.addEventListener('scroll', () => {
+    if (lockSrc === 'pv') return;
+    lockSrc = 'ta';
+    const pct = ta.scrollTop / Math.max(1, ta.scrollHeight - ta.clientHeight);
+    pv.scrollTop = pct * Math.max(0, pv.scrollHeight - pv.clientHeight);
+    requestAnimationFrame(() => { lockSrc = null; });
+  });
+  pv.addEventListener('scroll', () => {
+    if (lockSrc === 'ta') return;
+    lockSrc = 'pv';
+    const pct = pv.scrollTop / Math.max(1, pv.scrollHeight - pv.clientHeight);
+    ta.scrollTop = pct * Math.max(0, ta.scrollHeight - ta.clientHeight);
+    requestAnimationFrame(() => { lockSrc = null; });
+  });
+}
+
+let pvTimer = null;
+let _titleSyncTimer = null;
+
+function _titleToFilename(title) {
+  return (title.toLowerCase()
+    .replace(/[^a-z0-9\s\-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .slice(0, 60) || 'new-file') + '.md';
+}
+
+function onInput(v) {
+  S.dirty = true;
+  document.getElementById('edDirty').classList.add('show');
+  document.getElementById('ss').classList.remove('show');
+  clearTimeout(pvTimer);
+  pvTimer = setTimeout(() => updatePreview(v), 120);
+  // For new/imported files, keep content in sync and auto-save to localStorage
+  if (S.editFile?._new) {
+    S.editFile.content = v;
+    scheduleNewFilesSave();
+    // Sync filename from first # Title line (debounced)
+    clearTimeout(_titleSyncTimer);
+    _titleSyncTimer = setTimeout(() => _syncNewFileTitle(v), 600);
+  }
+}
+
+function _syncNewFileTitle(content) {
+  if (!S.editFile?._new) return;
+  const match = content.match(/^#\s+(.+)/m);
+  if (!match) return;
+  const title = match[1].trim();
+  if (!title || title === S.editFile.title) return;
+  const newFilename = _titleToFilename(title);
+  // Update the doc in-place
+  S.editFile.title    = title;
+  S.editFile.filename = newFilename;
+  S.editFile.path     = (S.editFile.folderPath ? S.editFile.folderPath + '/' : '') + newFilename;
+  // Update header
+  const efEl = document.getElementById('ef');
+  if (efEl) efEl.textContent = newFilename;
+  // Refresh cards so the title updates
+  renderCards();
+  scheduleNewFilesSave();
+}
+
+function updatePreview(md) {
+  try { document.getElementById('pv').innerHTML = marked.parse(md, {breaks:true,gfm:true}); }
+  catch(e) { document.getElementById('pv').textContent = md; }
+}
+
+async function saveFile() {
+  if (!S.editFile) return;
+  const content = document.getElementById('eta').value;
+  S.editFile.content = content;
+  S.dirty = false;
+  document.getElementById('edDirty').classList.remove('show');
+
+  // Try native Save dialog first (Chrome, Edge, newer Safari)
+  if ('showSaveFilePicker' in window) {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: S.editFile.filename,
+        types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'], 'text/plain': ['.md'] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(content);
+      await writable.close();
+      document.getElementById('ss').textContent = '✓ Saved';
+      document.getElementById('ss').classList.add('show');
+      document.getElementById('dlNote').textContent = '';
+      setTimeout(() => document.getElementById('ss').classList.remove('show'), 2500);
+      return;
+    } catch(e) {
+      if (e.name === 'AbortError') return; // user cancelled — do nothing
+      // any other error: fall through to download
+    }
+  }
+
+  // Fallback: download with correct filename
+  const blob = new Blob([content], {type:'text/markdown'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = S.editFile.filename; a.click();
+  URL.revokeObjectURL(url);
+  document.getElementById('ss').textContent = '↓ Downloaded';
+  document.getElementById('ss').classList.add('show');
+  document.getElementById('dlNote').textContent = 'Move the downloaded file to ' + (S.editFile.folderPath || 'your vault') + ' to overwrite the original.';
+  setTimeout(() => document.getElementById('ss').classList.remove('show'), 4000);
+}
+
+function copyMD() {
+  navigator.clipboard.writeText(document.getElementById('eta').value)
+    .then(() => showToast('Copied to clipboard'));
+}
+
+// ── CREATE / IMPORT FILES ─────────────────────────────────────────────────────
+
+// Create a new file directly on the graph canvas at world coords (wx, wy)
+function _createFileOnCanvas(wx, wy) {
+  const id       = Math.random().toString(36).slice(2);
+  const filename = 'new-file.md';
+  const now      = Date.now();
+  const doc = {
+    id, title: 'New File', version: null,
+    date: new Date(now).toLocaleDateString('en-US',{month:'short',year:'numeric'}),
+    abstract: '', cat: 'other', sec: 'other', company: null, fmt: null, status: 'draft',
+    words: 0, path: filename, folderPath: '', filename,
+    content: '# New File\n\n', file: null, _new: true
+  };
+  S.files.push(doc);
+  // Place node exactly where the user right-clicked
+  G.nodes.set(filename, {x: wx, y: wy});
+  G_visible.add(filename);
+  scheduleNewFilesSave();
+  updateGraphCount();
+  renderGraph();
+  scheduleGraphAutoSave();
+  // Also open the editor so they can name it immediately
+  openEditor(id);
+}
+
+function createNewFile(inFolderPath) {
+  const id = Math.random().toString(36).slice(2);
+  const filename = 'new-file.md';
+  const folderPath = inFolderPath || '';
+  const path = folderPath ? folderPath + '/' + filename : filename;
+  const now = Date.now();
+  const doc = {
+    id, title: 'New File', version: null, date: new Date(now).toLocaleDateString('en-US',{month:'short',year:'numeric'}),
+    abstract: '', cat: 'other', sec: 'other', company: null, fmt: null, status: 'draft',
+    words: 0, path, folderPath, filename,
+    content: '# New File\n\n', file: null, _new: true
+  };
+  S.files.push(doc);
+  scheduleNewFilesSave();
+  renderCards();
+  openEditor(id);
+  // Focus textarea and select placeholder title so user can type immediately
+  const ta = document.getElementById('eta');
+  if (ta) { ta.focus(); ta.setSelectionRange(2, '# New File'.length); }
+}
+
+function importFile() {
+  if ('showOpenFilePicker' in window) {
+    window.showOpenFilePicker({
+      types: [{ description: 'Markdown', accept: { 'text/markdown': ['.md'] } }],
+      multiple: false
+    }).then(async ([fh]) => {
+      const file = await fh.getFile();
+      const text = await file.text();
+      _addImportedFile(file.name, text);
+    }).catch(() => {});
+  } else {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = '.md';
+    inp.onchange = async () => {
+      const file = inp.files[0]; if (!file) return;
+      const text = await file.text();
+      _addImportedFile(file.name, text);
+    };
+    inp.click();
+  }
+}
+
+function _addImportedFile(filename, text) {
+  const meta = extractMeta(filename, '', text, Date.now());
+  // Remove any prior standalone import with same filename
+  const prev = S.files.findIndex(f => f.filename === filename && f._new);
+  if (prev !== -1) S.files.splice(prev, 1);
+  const doc = { ...meta, content: text, filename, path: filename, folderPath: '', file: null, _new: true };
+  S.files.push(doc);
+  scheduleNewFilesSave();
+  renderCards();
+  openEditor(doc.id);
+}
+
+// ── NEW FILE PERSISTENCE (localStorage) ──────────────────────────────────────
+
+function _newFilesLsKey() { return 'vaultDash:newFiles:' + (S.vaultName || '_'); }
+
+let _newFileSaveTimer = null;
+function scheduleNewFilesSave() {
+  clearTimeout(_newFileSaveTimer);
+  _newFileSaveTimer = setTimeout(saveNewFilesToLS, 800);
+}
+
+function saveNewFilesToLS() {
+  try {
+    const newFiles = S.files.filter(f => f._new);
+    if (!newFiles.length) { localStorage.removeItem(_newFilesLsKey()); return; }
+    localStorage.setItem(_newFilesLsKey(), JSON.stringify(
+      newFiles.map(f => ({
+        filename: f.filename,
+        folderPath: f.folderPath || '',
+        content: f.content || '',
+        title: f.title,
+      }))
+    ));
+  } catch(e) {}
+}
+
+function restoreNewFilesFromLS() {
+  try {
+    const raw = localStorage.getItem(_newFilesLsKey());
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    for (const nf of saved) {
+      // Skip if vault already has this file (user saved it to disk)
+      if (S.files.some(f => f.filename === nf.filename && !f._new)) continue;
+      // Skip duplicates
+      if (S.files.some(f => f.filename === nf.filename && f._new)) continue;
+      const meta = extractMeta(nf.filename, nf.folderPath, nf.content, Date.now());
+      const path = nf.folderPath ? nf.folderPath + '/' + nf.filename : nf.filename;
+      S.files.push({ ...meta, content: nf.content, filename: nf.filename,
+                     folderPath: nf.folderPath, path, file: null, _new: true });
+    }
+  } catch(e) {}
+}
+
+// ── FOLDER PICKER IN EDITOR ───────────────────────────────────────────────────
+
+function _populateFolderPicker(doc) {
+  const sel = document.getElementById('folderPicker');
+  if (!sel) return;
+  // Show picker only for new/imported files
+  const showPicker = !!doc._new;
+  sel.style.display = showPicker ? '' : 'none';
+  if (!showPicker) return;
+
+  // Gather unique folder paths from existing vault files
+  const folders = [...new Set(
+    S.files
+      .filter(f => !f._new && f.folderPath)
+      .map(f => f.folderPath)
+  )].sort();
+
+  let html = '<option value="">— Unassigned —</option>';
+  for (const fp of folders) {
+    const sel2 = fp === doc.folderPath ? ' selected' : '';
+    html += '<option value="'+fp.replace(/"/g,'&quot;')+'"'+sel2+'>'+fp+'</option>';
+  }
+  sel.innerHTML = html;
+  sel.value = doc.folderPath || '';
+}
+
+function assignToFolder(folderPath) {
+  if (!S.editFile) return;
+  S.editFile.folderPath = folderPath;
+  S.editFile.path = folderPath ? folderPath + '/' + S.editFile.filename : S.editFile.filename;
+  document.getElementById('ef').textContent = S.editFile.filename;
+  scheduleNewFilesSave();
+  renderCards();
+  showToast('Moved to ' + (folderPath || 'Unassigned'));
+}
+
+// ── CARD CONTEXT MENU ─────────────────────────────────────────────────────────
+
+let _cardCtxOpen = null;
+
+function showFolderCtxMenu(e, folderPath) {
+  e.preventDefault();
+  e.stopPropagation();
+  showCtxMenu(e.clientX, e.clientY, [
+    { icon: '✦', label: 'New file here',
+      action: () => { hideCtxMenu(); createNewFile(folderPath); }
+    },
+    { icon: '📁', label: 'New subfolder here',
+      action: () => {
+        hideCtxMenu();
+        const name = prompt('Subfolder name:');
+        if (!name?.trim()) return;
+        const subPath = folderPath ? folderPath + '/' + name.trim() : name.trim();
+        createNewFile(subPath);
+      }
+    },
+  ]);
+}
+
+function showCardCtxMenu(e, docId) {
+  e.preventDefault();
+  e.stopPropagation();
+  hideCardCtxMenu();
+
+  const doc = S.files.find(f => f.id === docId);
+  if (!doc) return;
+
+  // Build folder submenu options
+  const folders = [...new Set(
+    S.files.filter(f => !f._new && f.folderPath).map(f => f.folderPath)
+  )].sort();
+
+  const menu = document.getElementById('cardCtxMenu');
+  let html = '';
+  html += '<div class="ctx-item" onclick="openEditor(\''+docId+'\');hideCardCtxMenu()">✎ Open / Edit</div>';
+  html += '<div class="ctx-sep"></div>';
+  html += '<div class="ctx-item" onclick="createNewFile();hideCardCtxMenu()">✦ New File</div>';
+  html += '<div class="ctx-item" onclick="importFile();hideCardCtxMenu()">📥 Import File</div>';
+  if (doc._new && folders.length) {
+    html += '<div class="ctx-sep"></div>';
+    html += '<div class="ctx-item" style="font-weight:600;color:var(--muted);cursor:default;font-size:10px">Move to folder</div>';
+    for (const fp of folders) {
+      const check = doc.folderPath === fp ? '✓ ' : '';
+      html += '<div class="ctx-item" onclick="assignToFolderFromCtx(\''+docId+'\',\''+fp.replace(/'/g,"\\'")+'\')">'
+        + check + fp + '</div>';
+    }
+    html += '<div class="ctx-item" onclick="assignToFolderFromCtx(\''+docId+'\',\'\')">✕ Unassign</div>';
+  }
+  if (doc._new) {
+    html += '<div class="ctx-sep"></div>';
+    html += '<div class="ctx-item danger" onclick="removeNewFile(\''+docId+'\')">🗑 Remove</div>';
+  }
+  menu.innerHTML = html;
+
+  // Position
+  const vw = window.innerWidth, vh = window.innerHeight;
+  let lx = e.clientX, ly = e.clientY;
+  menu.style.display = 'block';
+  const mw = menu.offsetWidth, mh = menu.offsetHeight;
+  if (lx + mw > vw - 8) lx = vw - mw - 8;
+  if (ly + mh > vh - 8) ly = vh - mh - 8;
+  menu.style.left = lx + 'px';
+  menu.style.top  = ly + 'px';
+  _cardCtxOpen = docId;
+}
+
+function hideCardCtxMenu() {
+  document.getElementById('cardCtxMenu').style.display = 'none';
+  _cardCtxOpen = null;
+}
+
+function assignToFolderFromCtx(docId, folderPath) {
+  const doc = S.files.find(f => f.id === docId);
+  if (doc) {
+    doc.folderPath = folderPath;
+    doc.path = folderPath ? folderPath + '/' + doc.filename : doc.filename;
+  }
+  if (S.editFile?.id === docId) {
+    document.getElementById('folderPicker').value = folderPath;
+  }
+  scheduleNewFilesSave();
+  hideCardCtxMenu();
+  renderCards();
+  showToast('Moved to ' + (folderPath || 'Unassigned'));
+}
+
+function removeNewFile(docId) {
+  S.files = S.files.filter(f => f.id !== docId);
+  if (S.editFile?.id === docId) closeEditor();
+  saveNewFilesToLS(); // immediate save so removed file doesn't come back
+  hideCardCtxMenu();
+  renderCards();
+}
+
+// Dismiss card context menu on outside click
+document.addEventListener('click', e => {
+  if (!document.getElementById('cardCtxMenu').contains(e.target)) hideCardCtxMenu();
+});
+
+function closeEditor() {
+  if (S.dirty && !confirm('Unsaved changes. Close anyway?')) return;
+  document.getElementById('eo').classList.remove('open');
+  S.editFile = null; S.dirty = false;
+}
+
+function openEditorGraph() {
+  // carry the currently open file into graph view as the focus node
+  if (S.editFile) S.focusFile = S.editFile;
+  if (S.dirty && !confirm('Unsaved changes — open graph anyway?')) return;
+  document.getElementById('eo').classList.remove('open');
+  S.editFile = null; S.dirty = false;
+  initGraph(false); // ego-graph focused on S.focusFile
+  document.getElementById('graphOverlay').classList.add('open');
+}
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey||e.ctrlKey) && e.key==='s') { e.preventDefault(); if (document.getElementById('eo').classList.contains('open')) saveFile(); }
+  if (e.key==='Escape') { if (document.getElementById('eo').classList.contains('open')) closeEditor(); }
+});
+
+// ── UTIL ─────────────────────────────────────────────────────────────────────
+function tick() { return new Promise(r=>setTimeout(r,0)); }
+let tt;
+function showToast(m) {
+  const t = document.getElementById('toast');
+  t.textContent = m; t.classList.add('show');
+  clearTimeout(tt); tt = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+</script>
+</body>
+</html>
